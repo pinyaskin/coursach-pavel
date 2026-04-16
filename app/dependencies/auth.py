@@ -115,12 +115,12 @@ async def get_current_customer(
 ) -> dict:
     """
     Получение текущего покупателя.
-    
+
     Проверяет что пользователь является покупателем.
-    
+
     Returns:
         Данные покупателя {customer: Customer object, ...}
-    
+
     Raises:
         HTTPException: 403 если пользователь не покупатель
     """
@@ -129,9 +129,65 @@ async def get_current_customer(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Требуется аутентификация покупателя"
         )
-    
+
+    customer = current_user.get("user")
     return {
-        "customer": current_user.get("user"),
+        "customer": customer,
+        "customer_id": customer.customer_id if customer else None,
         "email": current_user.get("email"),
         "role": current_user.get("role")
     }
+
+
+# Алиас для require_customer
+require_customer = get_current_customer
+
+
+async def get_current_user_optional(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
+    db: AsyncSession = Depends(get_db)
+) -> Optional[dict]:
+    """
+    Получение текущего пользователя (опционально).
+
+    Возвращает None если токен не предоставлен.
+
+    Returns:
+        Данные пользователя или None
+    """
+    if not credentials:
+        return None
+
+    try:
+        token = credentials.credentials
+        payload = verify_access_token(token)
+
+        if not payload:
+            return None
+
+        email = payload.get("sub")
+        role = payload.get("role")
+        user_type = payload.get("user_type")
+
+        if not email or not role or not user_type:
+            return None
+
+        # Получаем объект пользователя из БД
+        user = None
+        if user_type == "employee":
+            employee_repo = EmployeeRepository(db)
+            user = await employee_repo.get_by_email(email)
+        else:  # customer
+            customer_repo = CustomerRepository(db)
+            user = await customer_repo.get_by_email(email)
+
+        return {
+            "email": email,
+            "role": role,
+            "user_type": user_type,
+            "user": user,
+            "customer_id": user.customer_id if user_type == "customer" and user else None,
+            "employee_id": user.employee_id if user_type == "employee" and user else None
+        }
+    except Exception:
+        return None

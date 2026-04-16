@@ -1,16 +1,6 @@
 import { BrowserRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SnackbarProvider } from 'notistack';
-import { ThemeProvider, createTheme, CssBaseline } from '@mui/material';
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-});
+import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
+import { QueryProvider, AuthProvider, NotificationProvider } from '@/app/providers';
 
 const theme = createTheme({
   palette: {
@@ -61,23 +51,22 @@ const theme = createTheme({
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <SnackbarProvider
-          maxSnack={3}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          autoHideDuration={4000}
-        >
-          <BrowserRouter>
-            <div data-testid="app-root">
-              <h1>ShopEasy</h1>
-              <p>Приложение загружено успешно!</p>
-            </div>
-          </BrowserRouter>
-        </SnackbarProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+    <QueryProvider>
+      <AuthProvider>
+        <NotificationProvider>
+          <ThemeProvider theme={theme}>
+            <CssBaseline />
+            <BrowserRouter>
+              <div data-testid="app-root">
+                <h1>ShopEasy</h1>
+                <p>Приложение загружено успешно!</p>
+                <p>Провайдеры: QueryProvider, AuthProvider, NotificationProvider</p>
+              </div>
+            </BrowserRouter>
+          </ThemeProvider>
+        </NotificationProvider>
+      </AuthProvider>
+    </QueryProvider>
   );
 }
 

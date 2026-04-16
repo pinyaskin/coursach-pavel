@@ -86,3 +86,57 @@ def anyio_backend():
     Бэкенд для anyio (требуется для pytest-asyncio).
     """
     return "asyncio"
+
+
+@pytest_asyncio.fixture(scope="function")
+async def auth_token(client: AsyncClient, db_session: AsyncSession) -> str:
+    """
+    Создаёт тестового покупателя и возвращает токен доступа.
+    """
+    from app.models.customer import Customer
+    from app.utils.security import hash_password
+    
+    # Создаём тестового покупателя
+    customer = Customer(
+        email="test_buyer@test.ru",
+        full_name="Test Buyer",
+        password_hash=hash_password("pass123"),
+        phone="+79991234567"
+    )
+    db_session.add(customer)
+    await db_session.commit()
+    await db_session.refresh(customer)
+    
+    # Получаем токен
+    response = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "test_buyer@test.ru", "password": "pass123"}
+    )
+    
+    return response.json()["access_token"]
+
+
+@pytest_asyncio.fixture(scope="function")
+async def manager_token(client: AsyncClient) -> str:
+    """
+    Возвращает токен доступа для менеджера.
+    """
+    response = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "manager@shopeasy.ru", "password": "manager123"}
+    )
+    
+    return response.json()["access_token"]
+
+
+@pytest_asyncio.fixture(scope="function")
+async def admin_token(client: AsyncClient) -> str:
+    """
+    Возвращает токен доступа для администратора.
+    """
+    response = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "admin@shopeasy.ru", "password": "admin123"}
+    )
+    
+    return response.json()["access_token"]

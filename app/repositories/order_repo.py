@@ -223,3 +223,25 @@ class OrderRepository:
             .where(OrderItem.order_id == order_id)
         )
         return list(result.scalars().all())
+
+    async def customer_has_purchased_product(self, customer_id: int, product_id: int) -> bool:
+        """
+        Проверить покупал ли покупатель данный товар.
+
+        Args:
+            customer_id: ID покупателя
+            product_id: ID товара
+
+        Returns:
+            True если покупал
+        """
+        from app.models.order import Order
+        result = await self.session.execute(
+            select(OrderItem)
+            .join(Order)
+            .where(
+                Order.customer_id == customer_id,
+                OrderItem.product_id == product_id
+            )
+        )
+        return result.scalar_one_or_none() is not None

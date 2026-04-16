@@ -1,4 +1,25 @@
 services:
+  # Backend API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shopeasy_api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://shopeasy:shopeasy_password@db:5432/shopeasy
+      SECRET_KEY: your-secret-key-change-in-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+    ports:
+      - "8000:8000"
+    networks:
+      - shopeasy_network
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
   # PostgreSQL - основная база данных
   db:
     image: postgres:15-alpine

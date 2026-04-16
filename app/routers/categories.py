@@ -13,17 +13,17 @@ from app.dependencies.auth import get_current_user, require_manager, require_adm
 router = APIRouter(prefix="/categories", tags=["Категории"])
 
 
-@router.get("", response_model=list[CategoryWithChildrenResponse])
+@router.get("", response_model=list[CategoryResponse])
 async def get_categories(
     db: AsyncSession = Depends(get_db)
 ):
     """
     Получить все категории (публичный endpoint).
-    
-    Возвращает иерархическую структуру категорий.
+
+    Возвращает плоский список категорий.
     """
     repo = CategoryRepository(db)
-    categories = await repo.get_all()
+    categories = await repo.get_all_flat()
     return categories
 
 

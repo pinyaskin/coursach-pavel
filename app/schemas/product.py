@@ -45,6 +45,7 @@ class ProductResponse(BaseModel):
     is_active: bool
     supplier_id: Optional[int] = None
     category_id: Optional[int] = None
+    category_name: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -56,3 +57,7 @@ class ProductListResponse(BaseModel):
     total: int
     page: int
     page_size: int
+    pages: int
+
+    class Config:
+        from_attributes = True

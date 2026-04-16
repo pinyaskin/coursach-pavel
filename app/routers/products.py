@@ -72,13 +72,15 @@ async def get_products(
                 brand=p.brand,
                 is_active=p.is_active,
                 supplier_id=p.supplier_id,
-                category_id=p.category_id
+                category_id=p.category_id,
+                category_name=p.category.name if p.category else None
             )
             for p in products
         ],
         total=total,
         page=page,
-        page_size=page_size
+        page_size=page_size,
+        pages=(total + page_size - 1) // page_size
     )
 
 

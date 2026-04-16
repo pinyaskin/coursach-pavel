@@ -8,6 +8,7 @@ import { CartPage } from '@/pages/shop/CartPage';
 import { CheckoutPage } from '@/pages/shop/CheckoutPage';
 import { OrdersPage } from '@/pages/shop/OrdersPage';
 import { ProfilePage } from '@/pages/shop/ProfilePage';
+import { AddressesPage } from '@/pages/shop/AddressesPage';
 import { ProductPage } from '@/pages/shop/ProductPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
@@ -42,6 +43,14 @@ export const AppRouter: React.FC = () => {
         element={
           <ProtectedRoute>
             <Layout><OrdersPage /></Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile/addresses"
+        element={
+          <ProtectedRoute>
+            <Layout><AddressesPage /></Layout>
           </ProtectedRoute>
         }
       />

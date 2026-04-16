@@ -104,12 +104,12 @@ class ErrorResponse(BaseModel):
 async def health_check():
     """
     Проверка работоспособности сервиса.
-    
+
     Returns:
         HealthResponse: Статус сервиса и подключения к БД
     """
     db_status = "connected" if await check_db_connection() else "disconnected"
-    
+
     return HealthResponse(
         status="ok",
         service=app_config.get("name", "ShopEasy"),
@@ -127,6 +127,13 @@ async def root():
         "docs": "/docs",
         "health": "/health"
     }
+
+
+# Подключение роутеров
+api_prefix = app_config.get("api_prefix", "/api/v1")
+
+from app.routers import auth
+app.include_router(auth.router, prefix=api_prefix)
 
 
 if __name__ == "__main__":

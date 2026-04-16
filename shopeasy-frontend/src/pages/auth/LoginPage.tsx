@@ -80,7 +80,6 @@ export const LoginPage: React.FC = () => {
             error={!!errors.email}
             helperText={errors.email?.message}
             disabled={isSubmitting}
-            InputProps={{ 'data-testid': 'email-input' }}
           />
 
           <TextField
@@ -92,7 +91,6 @@ export const LoginPage: React.FC = () => {
             error={!!errors.password}
             helperText={errors.password?.message}
             disabled={isSubmitting}
-            InputProps={{ 'data-testid': 'password-input' }}
           />
 
           <Button

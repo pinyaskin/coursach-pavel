@@ -132,8 +132,9 @@ async def root():
 # Подключение роутеров
 api_prefix = app_config.get("api_prefix", "/api/v1")
 
-from app.routers import auth
+from app.routers import auth, customers
 app.include_router(auth.router, prefix=api_prefix)
+app.include_router(customers.router, prefix=api_prefix)
 
 
 if __name__ == "__main__":

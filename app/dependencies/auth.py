@@ -108,3 +108,30 @@ require_admin = require_role("admin")
 require_manager = require_role("manager", "admin")
 require_employee = require_role("manager", "admin")
 require_customer_or_employee = require_role("customer", "manager", "admin")
+
+
+async def get_current_customer(
+    current_user: dict = Depends(get_current_user)
+) -> dict:
+    """
+    Получение текущего покупателя.
+    
+    Проверяет что пользователь является покупателем.
+    
+    Returns:
+        Данные покупателя {customer: Customer object, ...}
+    
+    Raises:
+        HTTPException: 403 если пользователь не покупатель
+    """
+    if current_user.get("user_type") != "customer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Требуется аутентификация покупателя"
+        )
+    
+    return {
+        "customer": current_user.get("user"),
+        "email": current_user.get("email"),
+        "role": current_user.get("role")
+    }

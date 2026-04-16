@@ -1,0 +1,41 @@
+# Конфигурация с чувствительными данными
+config.yaml
+config.prod.yaml
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Логи
+logs/
+*.log
+
+# База данных (локальная)
+*.db
+*.sqlite3
+
+# Тесты
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Временные файлы
+*.tmp
+*.bak

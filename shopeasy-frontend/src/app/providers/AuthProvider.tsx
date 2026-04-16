@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { User, LoginResponse, LoginRequest, RegisterRequest } from '@/entities/user/types';
-import { api } from '@/shared/api/client';
+import { authApi } from '@/features/auth/api/auth.api';
 
 interface AuthContextType {
   user: User | null;
@@ -38,8 +38,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const login = async (data: LoginRequest): Promise<LoginResponse> => {
-    const response = await api.post<LoginResponse>('/auth/login', data);
-    const { access_token, role, user_type } = response.data;
+    const response = await authApi.login(data);
+    const { access_token, role, user_type } = response;
 
     localStorage.setItem('access_token', access_token);
     localStorage.setItem('user_role', role);
@@ -51,11 +51,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       userType: user_type,
     });
 
-    return response.data;
+    return response;
   };
 
   const register = async (data: RegisterRequest): Promise<void> => {
-    await api.post('/auth/register', data);
+    await authApi.register(data);
     await login({ email: data.email, password: data.password });
   };
 

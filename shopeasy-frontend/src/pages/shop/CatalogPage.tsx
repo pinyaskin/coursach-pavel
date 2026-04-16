@@ -1,84 +1,103 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Container,
   Typography,
   Box,
   TextField,
   Button,
-  Grid,
-  Card,
-  CardContent,
-  CardMedia,
-  CardActionArea,
+  Paper,
+  Slider,
   FormControl,
   InputLabel,
   Select,
   MenuItem,
-  Slider,
-  Paper,
+  Card,
+  CardActionArea,
+  CardContent,
+  CardMedia,
+  CircularProgress,
+  Alert,
 } from '@mui/material';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-
-const mockProducts = [
-  { id: 1, name: 'Смартфон X', price: 29990, category: 'Электроника', rating: 4.5 },
-  { id: 2, name: 'Ноутбук Pro', price: 89990, category: 'Электроника', rating: 4.8 },
-  { id: 3, name: 'Наушники Air', price: 12990, category: 'Электроника', rating: 4.2 },
-  { id: 4, name: 'Часы Smart', price: 19990, category: 'Электроника', rating: 4.0 },
-  { id: 5, name: 'Футболка', price: 1990, category: 'Одежда', rating: 4.3 },
-  { id: 6, name: 'Джинсы', price: 4990, category: 'Одежда', rating: 4.1 },
-  { id: 7, name: 'Лампа настольная', price: 2490, category: 'Дом', rating: 4.4 },
-  { id: 8, name: 'Мяч футбольный', price: 1490, category: 'Спорт', rating: 4.6 },
-];
-
-const categories = ['Все', 'Электроника', 'Одежда', 'Дом', 'Спорт'];
+import { useProducts, useCategories } from '@/features/api/hooks';
 
 export const CatalogPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   
   const [search, setSearch] = useState(searchParams.get('search') || '');
-  const [category, setCategory] = useState(searchParams.get('category') || 'Все');
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 100000]);
-  const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'default');
+  const [categoryId, setCategoryId] = useState<number | ''>(
+    searchParams.get('category_id') ? Number(searchParams.get('category_id')) : ''
+  );
+  const [priceRange, setPriceRange] = useState<[number, number]>([
+    Number(searchParams.get('min_price')) || 0,
+    Number(searchParams.get('max_price')) || 100000,
+  ]);
+  const [sortBy, setSortBy] = useState(searchParams.get('sort') || '');
+  const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
+  const pageSize = 12;
+
+  const { data: productsData, isLoading: productsLoading, error: productsError } = useProducts({
+    search: search || undefined,
+    category_id: categoryId ? Number(categoryId) : undefined,
+    min_price: priceRange[0],
+    max_price: priceRange[1],
+    sort: sortBy as any || undefined,
+    page,
+    page_size: pageSize,
+  });
+
+  const { data: categories, isLoading: categoriesLoading } = useCategories();
 
   const handleApplyFilters = () => {
     const params = new URLSearchParams();
     if (search) params.set('search', search);
-    if (category !== 'Все') params.set('category', category);
-    if (sortBy !== 'default') params.set('sort', sortBy);
-    params.set('min_price', priceRange[0].toString());
-    params.set('max_price', priceRange[1].toString());
+    if (categoryId) params.set('category_id', categoryId.toString());
+    if (sortBy) params.set('sort', sortBy);
+    if (priceRange[0] > 0) params.set('min_price', priceRange[0].toString());
+    if (priceRange[1] < 100000) params.set('max_price', priceRange[1].toString());
+    if (page > 1) params.set('page', page.toString());
     setSearchParams(params);
   };
 
   const handleResetFilters = () => {
     setSearch('');
-    setCategory('Все');
+    setCategoryId('');
     setPriceRange([0, 100000]);
-    setSortBy('default');
+    setSortBy('');
+    setPage(1);
     setSearchParams({});
   };
 
-  const filteredProducts = mockProducts
-    .filter((p) => category === 'Все' || p.category === category)
-    .filter((p) => p.price >= priceRange[0] && p.price <= priceRange[1])
-    .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => {
-      if (sortBy === 'price_asc') return a.price - b.price;
-      if (sortBy === 'price_desc') return b.price - a.price;
-      if (sortBy === 'rating') return b.rating - a.rating;
-      return 0;
-    });
+  const products = useMemo(() => productsData?.items || [], [productsData]);
+  const totalProducts = useMemo(() => productsData?.total || 0, [productsData]);
+  const totalPages = useMemo(() => productsData?.pages || 1, [productsData]);
+
+  if (productsLoading) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  if (productsError) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Alert severity="error">Ошибка загрузки товаров</Alert>
+      </Container>
+    );
+  }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
+    <Container maxWidth="lg" sx={{ py: 4 }} data-testid="catalog-page">
       <Typography variant="h3" component="h1" gutterBottom align="center">
         Каталог товаров
       </Typography>
 
-      <Box sx={{ display: 'flex', gap: 4, mb: 4 }}>
+      <Box sx={{ display: 'flex', gap: 4, mb: 4 }} data-testid="filters-panel">
         {/* Filters Sidebar */}
-        <Paper sx={{ p: 3, width: 280, flexShrink: 0 }} data-testid="filters-panel">
+        <Paper sx={{ p: 3, width: 280, flexShrink: 0 }}>
           <Typography variant="h6" gutterBottom>
             Фильтры
           </Typography>
@@ -100,16 +119,21 @@ export const CatalogPage: React.FC = () => {
             <InputLabel id="category-label">Категория</InputLabel>
             <Select
               labelId="category-label"
-              value={category}
+              value={categoryId}
               label="Категория"
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => setCategoryId(e.target.value as number | '')}
               data-testid="category-select"
             >
-              {categories.map((cat) => (
-                <MenuItem key={cat} value={cat}>
-                  {cat}
-                </MenuItem>
-              ))}
+              <MenuItem value="">Все</MenuItem>
+              {categoriesLoading ? (
+                <MenuItem disabled>Загрузка...</MenuItem>
+              ) : (
+                categories?.map((cat) => (
+                  <MenuItem key={cat.category_id} value={cat.category_id}>
+                    {cat.name}
+                  </MenuItem>
+                ))
+              )}
             </Select>
           </FormControl>
 
@@ -140,10 +164,10 @@ export const CatalogPage: React.FC = () => {
               onChange={(e) => setSortBy(e.target.value)}
               data-testid="sort-select"
             >
-              <MenuItem value="default">По умолчанию</MenuItem>
+              <MenuItem value="">По умолчанию</MenuItem>
               <MenuItem value="price_asc">Сначала дешевле</MenuItem>
               <MenuItem value="price_desc">Сначала дороже</MenuItem>
-              <MenuItem value="rating">По рейтингу</MenuItem>
+              <MenuItem value="name">По названию</MenuItem>
             </Select>
           </FormControl>
 
@@ -165,7 +189,7 @@ export const CatalogPage: React.FC = () => {
         {/* Products Grid */}
         <Box sx={{ flexGrow: 1 }}>
           <Typography variant="subtitle1" sx={{ mb: 2 }}>
-            Найдено товаров: {filteredProducts.length}
+            Найдено товаров: {totalProducts}
           </Typography>
           <Box
             sx={{
@@ -175,31 +199,55 @@ export const CatalogPage: React.FC = () => {
             }}
             data-testid="products-grid"
           >
-            {filteredProducts.map((product) => (
-                <Card key={product.id} sx={{ height: '100%' }} data-testid={`product-${product.id}`}>
-                  <CardActionArea onClick={() => navigate(`/catalog/product/${product.id}`)}>                    <CardMedia
-                      sx={{ height: 180, bgcolor: 'grey.200' }}
-                      image={`/products/${product.id}.jpg`}
-                      title={product.name}
-                    />
-                    <CardContent>
-                      <Typography variant="subtitle1" noWrap>
-                        {product.name}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {product.category}
-                      </Typography>
-                      <Typography variant="h6" color="primary" sx={{ fontWeight: 'bold' }}>
-                        {product.price.toLocaleString()} ₽
-                      </Typography>
+            {products.map((product) => (
+              <Card key={product.product_id} sx={{ height: '100%' }} data-testid={`product-${product.product_id}`}>
+                <CardActionArea onClick={() => navigate(`/catalog/product/${product.product_id}`)}>
+                  <CardMedia
+                    sx={{ height: 180, bgcolor: 'grey.200' }}
+                    image={product.image_url || `/products/${product.product_id}.jpg`}
+                    title={product.name}
+                  />
+                  <CardContent>
+                    <Typography variant="subtitle1" noWrap>
+                      {product.name}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {product.category_name || 'Категория не указана'}
+                    </Typography>
+                    <Typography variant="h6" color="primary" sx={{ fontWeight: 'bold' }}>
+                      {product.price.toLocaleString()} ₽
+                    </Typography>
+                    {product.rating && (
                       <Typography variant="caption" color="warning.main">
-                        ★ {product.rating}
+                        ★ {product.rating.toFixed(1)} ({product.reviews_count})
                       </Typography>
-                    </CardContent>
-                  </CardActionArea>
-                </Card>
+                    )}
+                  </CardContent>
+                </CardActionArea>
+              </Card>
             ))}
           </Box>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, mt: 3 }}>
+              <Button
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Назад
+              </Button>
+              <Typography sx={{ pt: 1 }}>
+                Страница {page} из {totalPages}
+              </Typography>
+              <Button
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                Вперёд
+              </Button>
+            </Box>
+          )}
         </Box>
       </Box>
     </Container>

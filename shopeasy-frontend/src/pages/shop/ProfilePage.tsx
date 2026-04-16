@@ -1,42 +1,100 @@
 import React, { useState } from 'react';
-import { Container, Typography, Box, Paper, Grid, TextField, Button, Avatar, Divider, Tabs, Tab, IconButton } from '@mui/material';
+import { Container, Typography, Box, Paper, TextField, Button, Avatar, Divider, Tabs, Tab, IconButton, CircularProgress, Alert } from '@mui/material';
 import { Edit, Save, Cancel } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
-
-const mockUser = {
-  id: 1,
-  firstName: 'Иван',
-  lastName: 'Петров',
-  email: 'ivan.petrov@example.com',
-  phone: '+7 (999) 123-45-67',
-  registrationDate: '2024-01-01',
-  avatar: null,
-};
+import { useProfile, useUpdateProfile, useChangePassword } from '@/features/api/hooks';
 
 export const ProfilePage: React.FC = () => {
   const { enqueueSnackbar } = useSnackbar();
+  const { data: user, isLoading, error } = useProfile();
+  const updateProfile = useUpdateProfile();
+  const changePassword = useChangePassword();
+  
   const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState(mockUser);
   const [tabValue, setTabValue] = useState(0);
+  const [formData, setFormData] = useState({
+    full_name: '',
+    phone: '',
+  });
+  const [passwordData, setPasswordData] = useState({
+    current_password: '',
+    new_password: '',
+    confirm_password: '',
+  });
+
+  React.useEffect(() => {
+    if (user) {
+      setFormData({
+        full_name: user.full_name || '',
+        phone: user.phone || '',
+      });
+    }
+  }, [user]);
 
   const handleEdit = () => {
     setIsEditing(true);
   };
 
   const handleCancel = () => {
-    setFormData(mockUser);
+    if (user) {
+      setFormData({
+        full_name: user.full_name || '',
+        phone: user.phone || '',
+      });
+    }
     setIsEditing(false);
   };
 
   const handleSave = () => {
-    // TODO: API call to update profile
-    enqueueSnackbar('Профиль успешно обновлён', { variant: 'success' });
-    setIsEditing(false);
+    updateProfile.mutate(formData, {
+      onSuccess: () => {
+        enqueueSnackbar('Профиль успешно обновлён', { variant: 'success' });
+        setIsEditing(false);
+      },
+      onError: () => {
+        enqueueSnackbar('Ошибка обновления профиля', { variant: 'error' });
+      },
+    });
   };
 
-  const handleChange = (field: string, value: string) => {
-    setFormData({ ...formData, [field]: value });
+  const handleChangePassword = () => {
+    if (passwordData.new_password !== passwordData.confirm_password) {
+      enqueueSnackbar('Пароли не совпадают', { variant: 'error' });
+      return;
+    }
+    
+    changePassword.mutate(
+      {
+        current_password: passwordData.current_password,
+        new_password: passwordData.new_password,
+      },
+      {
+        onSuccess: () => {
+          enqueueSnackbar('Пароль успешно изменён', { variant: 'success' });
+          setPasswordData({ current_password: '', new_password: '', confirm_password: '' });
+        },
+        onError: () => {
+          enqueueSnackbar('Ошибка смены пароля', { variant: 'error' });
+        },
+      }
+    );
   };
+
+  if (isLoading) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  if (error || !user) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Alert severity="error">Ошибка загрузки профиля</Alert>
+      </Container>
+    );
+  }
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }} data-testid="profile-page">
@@ -52,16 +110,16 @@ export const ProfilePage: React.FC = () => {
               sx={{ width: 120, height: 120, mx: 'auto', mb: 2, bgcolor: 'primary.main' }}
               data-testid="profile-avatar"
             >
-              {formData.firstName[0]}{formData.lastName[0]}
+              {user.full_name?.[0]?.toUpperCase() || 'U'}
             </Avatar>
             <Typography variant="h6" data-testid="profile-name">
-              {formData.firstName} {formData.lastName}
+              {user.full_name}
             </Typography>
             <Typography variant="body2" color="text.secondary" data-testid="profile-email">
-              {formData.email}
+              {user.email}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              На сайте с {new Date(formData.registrationDate).toLocaleDateString('ru-RU')}
+              На сайте с {new Date(user.registration_date).toLocaleDateString('ru-RU')}
             </Typography>
           </Paper>
 
@@ -69,7 +127,6 @@ export const ProfilePage: React.FC = () => {
             <Tabs orientation="vertical" value={tabValue} onChange={(_, v) => setTabValue(v)}>
               <Tab label="Профиль" data-testid="tab-profile" />
               <Tab label="Безопасность" data-testid="tab-security" />
-              <Tab label="Уведомления" data-testid="tab-notifications" />
             </Tabs>
           </Paper>
         </Box>
@@ -103,22 +160,12 @@ export const ProfilePage: React.FC = () => {
               <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
                 <Box sx={{ flex: '1 1 250px' }}>
                   <TextField
-                    label="Фамилия"
+                    label="ФИО"
                     fullWidth
-                    value={formData.lastName}
-                    onChange={(e) => handleChange('lastName', e.target.value)}
+                    value={formData.full_name}
+                    onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                     disabled={!isEditing}
-                    data-testid="input-lastname"
-                  />
-                </Box>
-                <Box sx={{ flex: '1 1 250px' }}>
-                  <TextField
-                    label="Имя"
-                    fullWidth
-                    value={formData.firstName}
-                    onChange={(e) => handleChange('firstName', e.target.value)}
-                    disabled={!isEditing}
-                    data-testid="input-firstname"
+                    data-testid="input-fullname"
                   />
                 </Box>
               </Box>
@@ -126,16 +173,15 @@ export const ProfilePage: React.FC = () => {
                 label="Email"
                 type="email"
                 fullWidth
-                value={formData.email}
-                onChange={(e) => handleChange('email', e.target.value)}
-                disabled={!isEditing}
+                value={user.email}
+                disabled
                 data-testid="input-email"
               />
               <TextField
                 label="Телефон"
                 fullWidth
                 value={formData.phone}
-                onChange={(e) => handleChange('phone', e.target.value)}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 disabled={!isEditing}
                 data-testid="input-phone"
               />
@@ -146,7 +192,7 @@ export const ProfilePage: React.FC = () => {
                 <Button variant="outlined" onClick={handleCancel} startIcon={<Cancel />}>
                   Отмена
                 </Button>
-                <Button variant="contained" onClick={handleSave} startIcon={<Save />}>
+                <Button variant="contained" onClick={handleSave} startIcon={<Save />} disabled={updateProfile.isPending}>
                   Сохранить
                 </Button>
               </Box>
@@ -167,6 +213,8 @@ export const ProfilePage: React.FC = () => {
                 label="Текущий пароль"
                 type="password"
                 fullWidth
+                value={passwordData.current_password}
+                onChange={(e) => setPasswordData({ ...passwordData, current_password: e.target.value })}
                 sx={{ mb: 2 }}
                 data-testid="input-current-password"
               />
@@ -174,6 +222,8 @@ export const ProfilePage: React.FC = () => {
                 label="Новый пароль"
                 type="password"
                 fullWidth
+                value={passwordData.new_password}
+                onChange={(e) => setPasswordData({ ...passwordData, new_password: e.target.value })}
                 sx={{ mb: 2 }}
                 data-testid="input-new-password"
               />
@@ -181,25 +231,19 @@ export const ProfilePage: React.FC = () => {
                 label="Подтверждение пароля"
                 type="password"
                 fullWidth
+                value={passwordData.confirm_password}
+                onChange={(e) => setPasswordData({ ...passwordData, confirm_password: e.target.value })}
                 sx={{ mb: 2 }}
                 data-testid="input-confirm-password"
               />
-              <Button variant="contained" data-testid="change-password-button">
+              <Button 
+                variant="contained" 
+                onClick={handleChangePassword}
+                disabled={changePassword.isPending}
+                data-testid="change-password-button"
+              >
                 Изменить пароль
               </Button>
-            </Paper>
-          )}
-
-          {/* Notifications Tab Content */}
-          {tabValue === 2 && (
-            <Paper sx={{ p: 3, mt: 3 }}>
-              <Typography variant="h5" gutterBottom>
-                Уведомления
-              </Typography>
-              <Divider sx={{ mb: 3 }} />
-              <Typography variant="body2" color="text.secondary">
-                Настройки уведомлений будут доступны в следующей версии
-              </Typography>
             </Paper>
           )}
         </Box>

@@ -1,47 +1,8 @@
 import React, { useState } from 'react';
-import { Container, Typography, Box, Paper, Grid, Chip, Button, Dialog, DialogTitle, DialogContent, DialogActions, Divider, Stepper, Step, StepLabel } from '@mui/material';
+import { Container, Typography, Box, Paper, Button, Dialog, DialogTitle, DialogContent, DialogActions, Divider, Stepper, Step, StepLabel, CircularProgress, Alert } from '@mui/material';
 import { Visibility, Repeat } from '@mui/icons-material';
-
-const mockOrders = [
-  {
-    id: 1,
-    orderNumber: 'ORD-2024-001',
-    date: '2024-01-15',
-    status: 'delivered',
-    total: 45980,
-    items: [
-      { name: 'Смартфон X', quantity: 1, price: 29990 },
-      { name: 'Наушники Air', quantity: 1, price: 12990 },
-    ],
-    delivery: { address: 'г. Москва, ул. Пушкина, д. 10', method: 'Курьером' },
-    tracking: 'TRK123456789',
-  },
-  {
-    id: 2,
-    orderNumber: 'ORD-2024-002',
-    date: '2024-01-20',
-    status: 'shipping',
-    total: 89990,
-    items: [
-      { name: 'Ноутбук Pro', quantity: 1, price: 89990 },
-    ],
-    delivery: { address: 'г. Москва, ул. Пушкина, д. 10', method: 'Курьером' },
-    tracking: 'TRK987654321',
-  },
-  {
-    id: 3,
-    orderNumber: 'ORD-2024-003',
-    date: '2024-01-25',
-    status: 'pending',
-    total: 6480,
-    items: [
-      { name: 'Футболка', quantity: 2, price: 1990 },
-      { name: 'Лампа настольная', quantity: 1, price: 2490 },
-    ],
-    delivery: { address: 'г. Москва, ул. Пушкина, д. 10', method: 'Самовывоз' },
-    tracking: null,
-  },
-];
+import { useOrders, useCancelOrder } from '@/features/api/hooks';
+import type { Order } from '@/entities/types';
 
 const statusLabels: Record<string, string> = {
   pending: 'Ожидает подтверждения',
@@ -64,17 +25,24 @@ const statusColors: Record<string, 'default' | 'success' | 'warning' | 'info' | 
 const statusSteps = ['Ожидает', 'Подтверждён', 'Обрабатывается', 'Доставляется', 'Доставлен'];
 
 export const OrdersPage: React.FC = () => {
-  const [selectedOrder, setSelectedOrder] = useState<typeof mockOrders[0] | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const { data: ordersData, isLoading, error } = useOrders(1, 10);
+  const cancelOrder = useCancelOrder();
 
-  const handleViewDetails = (order: typeof mockOrders[0]) => {
+  const orders = ordersData?.items || [];
+
+  const handleViewDetails = (order: Order) => {
     setSelectedOrder(order);
     setDialogOpen(true);
   };
 
-  const handleRepeatOrder = (order: typeof mockOrders[0]) => {
-    // TODO: Add items to cart
-    console.log('Repeat order:', order);
+  const handleCancelOrder = (orderId: number) => {
+    cancelOrder.mutate(orderId, {
+      onSuccess: () => {
+        setDialogOpen(false);
+      },
+    });
   };
 
   const getStatusStep = (status: string) => {
@@ -88,13 +56,28 @@ export const OrdersPage: React.FC = () => {
     return stepMap[status] ?? 0;
   };
 
-  return (
-    <Container maxWidth="lg" sx={{ py: 4 }} data-testid="orders-page">
-      <Typography variant="h3" component="h1" gutterBottom align="center">
-        Мои заказы
-      </Typography>
+  if (isLoading) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
 
-      {mockOrders.length === 0 ? (
+  if (error) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Alert severity="error">Ошибка загрузки заказов</Alert>
+      </Container>
+    );
+  }
+
+  if (orders.length === 0) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }} data-testid="orders-page">
+        <Typography variant="h3" component="h1" gutterBottom align="center">
+          Мои заказы
+        </Typography>
         <Paper sx={{ p: 6, textAlign: 'center' }}>
           <Typography variant="h6" color="text.secondary" gutterBottom>
             У вас пока нет заказов
@@ -103,61 +86,80 @@ export const OrdersPage: React.FC = () => {
             Перейти к покупкам
           </Button>
         </Paper>
-      ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {mockOrders.map((order) => (
-            <Paper key={order.id} sx={{ p: 3 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-                  <Box>
-                    <Typography variant="h6" data-testid={`order-number-${order.id}`}>
-                      Заказ {order.orderNumber}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      от {new Date(order.date).toLocaleDateString('ru-RU')}
-                    </Typography>
-                  </Box>
-                  <Chip
-                    label={statusLabels[order.status]}
-                    color={statusColors[order.status]}
-                    data-testid={`order-status-${order.id}`}
-                  />
-                </Box>
+      </Container>
+    );
+  }
 
-                <Divider sx={{ my: 2 }} />
+  return (
+    <Container maxWidth="lg" sx={{ py: 4 }} data-testid="orders-page">
+      <Typography variant="h3" component="h1" gutterBottom align="center">
+        Мои заказы
+      </Typography>
 
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
-                  <Box>
-                    <Typography variant="body2" color="text.secondary">
-                      Товаров: {order.items.reduce((sum, item) => sum + item.quantity, 0)}
-                    </Typography>
-                    <Typography variant="h6" color="primary" sx={{ fontWeight: 'bold' }} data-testid={`order-total-${order.id}`}>
-                      {order.total.toLocaleString()} ₽
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', gap: 1 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {orders.map((order) => (
+          <Paper key={order.order_id} sx={{ p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+              <Box>
+                <Typography variant="h6" data-testid={`order-number-${order.order_id}`}>
+                  Заказ {order.order_number}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  от {new Date(order.order_date).toLocaleDateString('ru-RU')}
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+                <Typography variant="h6" color="primary" data-testid={`order-total-${order.order_id}`}>
+                  {order.total_amount.toLocaleString()} ₽
+                </Typography>
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  {order.order_status !== 'delivered' && order.order_status !== 'cancelled' && (
                     <Button
-                      variant="outlined"
-                      startIcon={<Visibility />}
-                      onClick={() => handleViewDetails(order)}
-                      data-testid={`view-details-${order.id}`}
+                      size="small"
+                      color="error"
+                      onClick={() => handleCancelOrder(order.order_id)}
+                      disabled={cancelOrder.isPending}
                     >
-                      Детали
+                      Отменить
                     </Button>
-                    <Button
-                      variant="contained"
-                      startIcon={<Repeat />}
-                      onClick={() => handleRepeatOrder(order)}
-                      disabled={order.status === 'cancelled'}
-                      data-testid={`repeat-order-${order.id}`}
-                    >
-                      Повторить
-                    </Button>
-                  </Box>
+                  )}
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<Visibility />}
+                    onClick={() => handleViewDetails(order)}
+                    data-testid={`view-details-${order.order_id}`}
+                  >
+                    Детали
+                  </Button>
                 </Box>
-              </Paper>
-            ))}
-          </Box>
-      )}
+              </Box>
+            </Box>
+
+            <Divider sx={{ my: 2 }} />
+
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+              <Box>
+                <Typography variant="body2" color="text.secondary">
+                  Товаров: {order.items.reduce((sum, item) => sum + item.quantity, 0)}
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Button
+                  variant="contained"
+                  size="small"
+                  startIcon={<Repeat />}
+                  onClick={() => handleViewDetails(order)}
+                  disabled={order.order_status === 'cancelled'}
+                  data-testid={`repeat-order-${order.order_id}`}
+                >
+                  Повторить
+                </Button>
+              </Box>
+            </Box>
+          </Paper>
+        ))}
+      </Box>
 
       {/* Order Details Dialog */}
       {selectedOrder && (
@@ -169,7 +171,7 @@ export const OrdersPage: React.FC = () => {
           data-testid="order-details-dialog"
         >
           <DialogTitle>
-            Заказ {selectedOrder.orderNumber}
+            Заказ {selectedOrder.order_number}
           </DialogTitle>
           <DialogContent>
             <Box sx={{ mb: 3 }}>
@@ -177,7 +179,7 @@ export const OrdersPage: React.FC = () => {
                 Дата заказа
               </Typography>
               <Typography variant="body1">
-                {new Date(selectedOrder.date).toLocaleDateString('ru-RU', {
+                {new Date(selectedOrder.order_date).toLocaleDateString('ru-RU', {
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric',
@@ -188,9 +190,9 @@ export const OrdersPage: React.FC = () => {
             {/* Status Stepper */}
             <Box sx={{ mb: 3 }}>
               <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                Статус
+                Статус: {statusLabels[selectedOrder.order_status]}
               </Typography>
-              <Stepper activeStep={getStatusStep(selectedOrder.status)} alternativeLabel sx={{ mt: 3 }}>
+              <Stepper activeStep={getStatusStep(selectedOrder.order_status)} alternativeLabel sx={{ mt: 3 }}>
                 {statusSteps.map((label) => (
                   <Step key={label}>
                     <StepLabel>{label}</StepLabel>
@@ -208,10 +210,10 @@ export const OrdersPage: React.FC = () => {
             {selectedOrder.items.map((item, idx) => (
               <Box key={idx} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                 <Typography variant="body2">
-                  {item.name} x{item.quantity}
+                  {item.product_name} x{item.quantity}
                 </Typography>
                 <Typography variant="body2">
-                  {(item.price * item.quantity).toLocaleString()} ₽
+                  {(item.price_per_unit * item.quantity).toLocaleString()} ₽
                 </Typography>
               </Box>
             ))}
@@ -219,23 +221,24 @@ export const OrdersPage: React.FC = () => {
             <Divider sx={{ my: 2 }} />
 
             {/* Delivery */}
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-              Доставка
-            </Typography>
-            <Typography variant="body2">
-              {selectedOrder.delivery.method}
-            </Typography>
-            <Typography variant="body2">
-              {selectedOrder.delivery.address}
-            </Typography>
+            {selectedOrder.delivery_address && (
+              <>
+                <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                  Доставка
+                </Typography>
+                <Typography variant="body2">
+                  {selectedOrder.delivery_address}
+                </Typography>
+              </>
+            )}
 
-            {selectedOrder.tracking && (
+            {selectedOrder.tracking_number && (
               <Box sx={{ mt: 2 }}>
                 <Typography variant="subtitle2" color="text.secondary">
                   Трек-номер
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                  {selectedOrder.tracking}
+                  {selectedOrder.tracking_number}
                 </Typography>
               </Box>
             )}
@@ -246,22 +249,21 @@ export const OrdersPage: React.FC = () => {
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="h6">Итого:</Typography>
               <Typography variant="h6" color="primary" sx={{ fontWeight: 'bold' }}>
-                {selectedOrder.total.toLocaleString()} ₽
+                {selectedOrder.total_amount.toLocaleString()} ₽
               </Typography>
             </Box>
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setDialogOpen(false)}>Закрыть</Button>
-            <Button
-              variant="contained"
-              onClick={() => {
-                handleRepeatOrder(selectedOrder);
-                setDialogOpen(false);
-              }}
-              disabled={selectedOrder.status === 'cancelled'}
-            >
-              Повторить заказ
-            </Button>
+            {selectedOrder.order_status !== 'delivered' && selectedOrder.order_status !== 'cancelled' && (
+              <Button
+                color="error"
+                onClick={() => handleCancelOrder(selectedOrder.order_id)}
+                disabled={cancelOrder.isPending}
+              >
+                Отменить заказ
+              </Button>
+            )}
           </DialogActions>
         </Dialog>
       )}

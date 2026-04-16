@@ -5,9 +5,6 @@ import {
   Box,
   Typography,
   Button,
-  Grid,
-  Rating,
-  Divider,
   Paper,
   Tabs,
   Tab,
@@ -16,33 +13,14 @@ import {
   ListItem,
   ListItemText,
   Avatar,
+  Rating,
+  Divider,
+  CircularProgress,
+  Alert,
 } from '@mui/material';
 import { AddShoppingCart, Favorite, FavoriteBorder } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
-import { useCartStore } from '../../app/store/cart.store';
-
-const mockProduct = {
-  id: 1,
-  name: 'Смартфон X',
-  price: 29990,
-  category: 'Электроника',
-  rating: 4.5,
-  reviews: 128,
-  description: 'Современный смартфон с передовыми характеристиками.',
-  specs: {
-    'Экран': '6.5" AMOLED',
-    'Память': '128 ГБ',
-    'ОЗУ': '6 ГБ',
-    'Камера': '48 МП',
-    'Батарея': '4500 мАч',
-  },
-  images: ['/product/1.jpg'],
-};
-
-const mockReviews = [
-  { id: 1, user: 'Иван П.', rating: 5, text: 'Отличный телефон, рекомендую!', date: '2024-01-15' },
-  { id: 2, user: 'Мария С.', rating: 4, text: 'Хороший аппарат, но батарея могла бы быть больше.', date: '2024-01-10' },
-];
+import { useProduct, useAddToCart } from '@/features/api/hooks';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -60,22 +38,28 @@ export const ProductPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
-  const addToCart = useCartStore((state: { addItem: (item: any) => void }) => state.addItem);
+  const addToCart = useAddToCart();
   
   const [tabValue, setTabValue] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
 
-  const product = mockProduct;
+  const { data: product, isLoading, error } = useProduct(id ? Number(id) : 0);
 
   const handleAddToCart = () => {
-    addToCart({
-      productId: product.id,
-      name: product.name,
-      price: product.price,
-      quantity,
-    });
-    enqueueSnackbar(`Добавлено в корзину: ${product.name} x${quantity}`, { variant: 'success' });
+    if (!product) return;
+    
+    addToCart.mutate(
+      { product_id: product.product_id, quantity },
+      {
+        onSuccess: () => {
+          enqueueSnackbar(`Добавлено в корзину: ${product.name} x${quantity}`, { variant: 'success' });
+        },
+        onError: () => {
+          enqueueSnackbar('Ошибка добавления в корзину', { variant: 'error' });
+        },
+      }
+    );
   };
 
   const handleToggleFavorite = () => {
@@ -86,13 +70,32 @@ export const ProductPage: React.FC = () => {
     );
   };
 
+  if (isLoading) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  if (error || !product) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Alert severity="error">Товар не найден</Alert>
+        <Button onClick={() => navigate('/catalog')} sx={{ mt: 2 }}>
+          В каталог
+        </Button>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ py: 4 }} data-testid="product-page">
       <Button onClick={() => navigate(-1)} sx={{ mb: 2 }}>
         ← Назад
       </Button>
 
-      <Grid container spacing={4}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 4 }}>
         {/* Image */}
         <Box sx={{ width: { xs: '100%', md: '50%' } }}>
           <Paper
@@ -105,7 +108,11 @@ export const ProductPage: React.FC = () => {
             }}
             data-testid="product-image"
           >
-            <Typography color="text.secondary">Изображение товара</Typography>
+            {product.image_url ? (
+              <img src={product.image_url} alt={product.name} style={{ maxWidth: '100%', maxHeight: '100%' }} />
+            ) : (
+              <Typography color="text.secondary">Изображение товара</Typography>
+            )}
           </Paper>
         </Box>
 
@@ -116,9 +123,9 @@ export const ProductPage: React.FC = () => {
           </Typography>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-            <Rating value={product.rating} precision={0.5} readOnly />
+            <Rating value={product.rating || 0} precision={0.5} readOnly />
             <Typography variant="body2" color="text.secondary">
-              {product.rating} ({product.reviews} отзывов)
+              {product.rating?.toFixed(1) || 'Нет оценок'} ({product.reviews_count || 0} отзывов)
             </Typography>
           </Box>
 
@@ -146,6 +153,7 @@ export const ProductPage: React.FC = () => {
               size="large"
               startIcon={<AddShoppingCart />}
               onClick={handleAddToCart}
+              disabled={addToCart.isPending}
               data-testid="add-to-cart"
             >
               В корзину
@@ -167,50 +175,38 @@ export const ProductPage: React.FC = () => {
             Характеристики
           </Typography>
           <List dense>
-            {Object.entries(product.specs).map(([key, value]) => (
-              <ListItem key={key} sx={{ px: 0 }}>
-                <ListItemText primary={key} secondary={value} />
+            {product.brand && (
+              <ListItem sx={{ px: 0 }}>
+                <ListItemText primary="Бренд" secondary={product.brand} />
               </ListItem>
-            ))}
+            )}
+            {product.weight && (
+              <ListItem sx={{ px: 0 }}>
+                <ListItemText primary="Вес" secondary={`${product.weight} кг`} />
+              </ListItem>
+            )}
+            <ListItem sx={{ px: 0 }}>
+              <ListItemText primary="Артикул" secondary={product.sku} />
+            </ListItem>
           </List>
         </Box>
-      </Grid>
+      </Box>
 
       {/* Tabs: Description, Reviews */}
       <Box sx={{ mt: 4 }}>
         <Tabs value={tabValue} onChange={(_, v) => setTabValue(v)}>
           <Tab label="Описание" data-testid="tab-description" />
-          <Tab label={`Отзывы (${mockReviews.length})`} data-testid="tab-reviews" />
+          <Tab label={`Отзывы (${product.reviews_count || 0})`} data-testid="tab-reviews" />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
           <Typography variant="body1">{product.description}</Typography>
-          <Typography variant="body1" sx={{ mt: 2 }}>
-            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-            incididunt ut labore et dolore magna aliqua.
-          </Typography>
         </TabPanel>
 
         <TabPanel value={tabValue} index={1}>
-          <List>
-            {mockReviews.map((review) => (
-              <ListItem key={review.id} alignItems="flex-start" sx={{ px: 0, py: 2 }}>
-                <Avatar sx={{ mr: 2 }}>{review.user[0]}</Avatar>
-                <ListItemText
-                  primary={
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography variant="subtitle1">{review.user}</Typography>
-                      <Rating value={review.rating} size="small" readOnly />
-                      <Typography variant="caption" color="text.secondary">
-                        {review.date}
-                      </Typography>
-                    </Box>
-                  }
-                  secondary={review.text}
-                />
-              </ListItem>
-            ))}
-          </List>
+          <Typography variant="body2" color="text.secondary">
+            Отзывы будут доступны после интеграции с API
+          </Typography>
         </TabPanel>
       </Box>
     </Container>

@@ -1,17 +1,37 @@
 import React from 'react';
-import { Container, Typography, Box, Button, Paper, Grid, IconButton, Divider } from '@mui/material';
+import { Container, Typography, Box, Button, Paper, IconButton, Divider, Grid, CircularProgress, Alert } from '@mui/material';
 import { Add, Remove, Delete } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-import { useCartStore } from '../../app/store/cart.store';
 import { useSnackbar } from 'notistack';
+import { useCart, useUpdateCartQuantity, useRemoveFromCart, useClearCart } from '@/features/api/hooks';
 
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
-  const items = useCartStore((state: { items: any[] }) => state.items);
-  const updateQuantity = useCartStore((state: { updateQuantity: (id: number, qty: number) => void }) => state.updateQuantity);
-  const removeItem = useCartStore((state: { removeItem: (id: number) => void }) => state.removeItem);
-  const total = useCartStore((state: { total: () => number }) => state.total);
+  
+  const { data: items = [], isLoading, error } = useCart();
+  const updateQuantity = useUpdateCartQuantity();
+  const removeFromCart = useRemoveFromCart();
+  const clearCart = useClearCart();
+
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  const handleQuantityChange = (productId: number, quantity: number) => {
+    if (quantity <= 0) {
+      removeFromCart.mutate(productId, {
+        onSuccess: () => enqueueSnackbar('Товар удалён из корзины', { variant: 'success' }),
+      });
+      return;
+    }
+    
+    updateQuantity.mutate({ productId, quantity });
+  };
+
+  const handleRemove = (productId: number) => {
+    removeFromCart.mutate(productId, {
+      onSuccess: () => enqueueSnackbar('Товар удалён из корзины', { variant: 'success' }),
+    });
+  };
 
   const handleCheckout = () => {
     if (items.length === 0) {
@@ -20,6 +40,22 @@ export const CartPage: React.FC = () => {
     }
     navigate('/checkout');
   };
+
+  if (isLoading) {
+    return (
+      <Container maxWidth="md" sx={{ py: 8, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  if (error) {
+    return (
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        <Alert severity="error">Ошибка загрузки корзины</Alert>
+      </Container>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -41,15 +77,15 @@ export const CartPage: React.FC = () => {
         Корзина
       </Typography>
 
-      <Grid container spacing={4}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {/* Cart Items */}
         <Box sx={{ width: { xs: '100%', md: '66%' } }}>
           <Paper sx={{ p: 3 }}>
             {items.map((item) => (
-              <Box key={item.productId} sx={{ mb: 3 }}>
+              <Box key={item.product_id} sx={{ mb: 3 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
                   <Box sx={{ width: { xs: '50%', sm: '33%' } }}>
-                    <Typography variant="subtitle1" noWrap data-testid={`cart-item-${item.productId}-name`}>
+                    <Typography variant="subtitle1" noWrap data-testid={`cart-item-${item.product_id}-name`}>
                       {item.name}
                     </Typography>
                   </Box>
@@ -62,25 +98,25 @@ export const CartPage: React.FC = () => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <IconButton
                         size="small"
-                        onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                        data-testid={`decrease-${item.productId}`}
+                        onClick={() => handleQuantityChange(item.product_id, item.quantity - 1)}
+                        data-testid={`decrease-${item.product_id}`}
                       >
                         <Remove fontSize="small" />
                       </IconButton>
-                      <Typography variant="body2" sx={{ minWidth: 30, textAlign: 'center' }} data-testid={`quantity-${item.productId}`}>
+                      <Typography variant="body2" sx={{ minWidth: 30, textAlign: 'center' }} data-testid={`quantity-${item.product_id}`}>
                         {item.quantity}
                       </Typography>
                       <IconButton
                         size="small"
-                        onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                        data-testid={`increase-${item.productId}`}
+                        onClick={() => handleQuantityChange(item.product_id, item.quantity + 1)}
+                        data-testid={`increase-${item.product_id}`}
                       >
                         <Add fontSize="small" />
                       </IconButton>
                     </Box>
                   </Box>
                   <Box sx={{ width: { xs: '50%', sm: '16%' } }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }} data-testid={`total-${item.productId}`}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }} data-testid={`total-${item.product_id}`}>
                       {(item.price * item.quantity).toLocaleString()} ₽
                     </Typography>
                   </Box>
@@ -88,11 +124,8 @@ export const CartPage: React.FC = () => {
                     <IconButton
                       size="small"
                       color="error"
-                      onClick={() => {
-                        removeItem(item.productId);
-                        enqueueSnackbar('Товар удалён из корзины', { variant: 'success' });
-                      }}
-                      data-testid={`remove-${item.productId}`}
+                      onClick={() => handleRemove(item.product_id)}
+                      data-testid={`remove-${item.product_id}`}
                     >
                       <Delete fontSize="small" />
                     </IconButton>
@@ -146,7 +179,7 @@ export const CartPage: React.FC = () => {
             </Button>
           </Paper>
         </Box>
-      </Grid>
+      </Box>
     </Container>
   );
 };

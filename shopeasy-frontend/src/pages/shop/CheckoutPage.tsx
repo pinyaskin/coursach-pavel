@@ -1,8 +1,8 @@
 import React from 'react';
-import { Container, Typography, Box, Button, Paper, Grid, TextField, MenuItem } from '@mui/material';
+import { Container, Typography, Box, Button, Paper, TextField, MenuItem, Grid, CircularProgress, Alert } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { useCartStore } from '../../app/store/cart.store';
 import { useSnackbar } from 'notistack';
+import { useCart, useClearCart, useCreateOrder, useAddresses } from '@/features/api/hooks';
 
 const deliveryOptions = [
   { value: 'courier', label: 'Курьером до двери' },
@@ -18,9 +18,12 @@ const paymentOptions = [
 export const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
-  const items = useCartStore((state: { items: any[] }) => state.items);
-  const total = useCartStore((state: { total: () => number }) => state.total);
-  const clearCart = useCartStore((state: { clearCart: () => void }) => state.clearCart);
+  const { data: items = [], isLoading: cartLoading } = useCart();
+  const { data: addresses = [] } = useAddresses();
+  const clearCart = useClearCart();
+  const createOrder = useCreateOrder();
+
+  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   const [formData, setFormData] = React.useState({
     name: '',
@@ -30,6 +33,7 @@ export const CheckoutPage: React.FC = () => {
     city: '',
     delivery: 'courier',
     payment: 'card',
+    address_id: addresses.find(a => a.is_default)?.address_id || undefined,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -38,10 +42,32 @@ export const CheckoutPage: React.FC = () => {
       enqueueSnackbar('Заполните все обязательные поля', { variant: 'error' });
       return;
     }
-    enqueueSnackbar('Заказ успешно оформлен!', { variant: 'success' });
-    clearCart();
-    setTimeout(() => navigate('/profile/orders'), 1500);
+
+    createOrder.mutate(
+      {
+        delivery_address_id: formData.address_id,
+        notes: `Доставка: ${formData.delivery}, Оплата: ${formData.payment}`,
+      },
+      {
+        onSuccess: () => {
+          enqueueSnackbar('Заказ успешно оформлен!', { variant: 'success' });
+          clearCart.mutate();
+          setTimeout(() => navigate('/profile/orders'), 1500);
+        },
+        onError: () => {
+          enqueueSnackbar('Ошибка оформления заказа', { variant: 'error' });
+        },
+      }
+    );
   };
+
+  if (cartLoading) {
+    return (
+      <Container maxWidth="md" sx={{ py: 8, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -64,7 +90,7 @@ export const CheckoutPage: React.FC = () => {
       </Typography>
 
       <form onSubmit={handleSubmit}>
-        <Grid container spacing={4}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {/* Form */}
           <Box sx={{ width: { xs: '100%', md: '58%' } }}>
             <Paper sx={{ p: 3 }}>
@@ -171,7 +197,7 @@ export const CheckoutPage: React.FC = () => {
               </Typography>
               <Box sx={{ mb: 2 }}>
                 {items.map((item) => (
-                  <Box key={item.productId} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                  <Box key={item.product_id} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2">{item.name} x{item.quantity}</Typography>
                     <Typography variant="body2">{(item.price * item.quantity).toLocaleString()} ₽</Typography>
                   </Box>
@@ -180,10 +206,6 @@ export const CheckoutPage: React.FC = () => {
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                 <Typography variant="body2" color="text.secondary">Доставка:</Typography>
                 <Typography variant="body2">Бесплатно</Typography>
-              </Box>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                <Typography variant="body2" color="text.secondary">Оплата:</Typography>
-                <Typography variant="body2">При получении</Typography>
               </Box>
               <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, mt: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -199,9 +221,10 @@ export const CheckoutPage: React.FC = () => {
                 size="large"
                 fullWidth
                 sx={{ mt: 3 }}
+                disabled={createOrder.isPending}
                 data-testid="submit-order"
               >
-                Подтвердить заказ
+                {createOrder.isPending ? 'Оформление...' : 'Подтвердить заказ'}
               </Button>
               <Button
                 variant="outlined"
@@ -214,7 +237,7 @@ export const CheckoutPage: React.FC = () => {
               </Button>
             </Paper>
           </Box>
-        </Grid>
+        </Box>
       </form>
     </Container>
   );

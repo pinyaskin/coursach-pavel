@@ -8,25 +8,15 @@ import {
   CardMedia,
   CardActionArea,
   Button,
+  CircularProgress,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-
-const categories = [
-  { id: 1, name: 'Электроника', image: '/categories/electronics.jpg' },
-  { id: 2, name: 'Одежда', image: '/categories/clothing.jpg' },
-  { id: 3, name: 'Дом и сад', image: '/categories/home.jpg' },
-  { id: 4, name: 'Спорт', image: '/categories/sport.jpg' },
-];
-
-const popularProducts = [
-  { id: 1, name: 'Смартфон X', price: 29990, image: '/products/phone.jpg' },
-  { id: 2, name: 'Ноутбук Pro', price: 89990, image: '/products/laptop.jpg' },
-  { id: 3, name: 'Наушники Air', price: 12990, image: '/products/headphones.jpg' },
-  { id: 4, name: 'Часы Smart', price: 19990, image: '/products/watch.jpg' },
-];
+import { usePopularProducts, useCategories } from '@/features/api/hooks';
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
+  const { data: popularProducts, isLoading: productsLoading } = usePopularProducts(4);
+  const { data: categories, isLoading: categoriesLoading } = useCategories();
 
   return (
     <Box>
@@ -60,67 +50,79 @@ export const HomePage: React.FC = () => {
       </Box>
 
       {/* Categories */}
-      <Container maxWidth="lg" sx={{ py: 6 }}>
-        <Typography variant="h4" component="h2" gutterBottom align="center">
+      <Container maxWidth="lg" sx={{ py: 8 }} data-testid="categories-section">
+        <Typography variant="h3" component="h2" gutterBottom align="center">
           Категории
         </Typography>
         <Box
           sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' },
-            gap: 2,
-            mb: 6,
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 3,
+            justifyContent: 'center',
           }}
-          data-testid="categories-grid"
         >
-          {categories.map((category) => (
-            <Card
-              key={category.id}
-              sx={{
-                cursor: 'pointer',
-                '&:hover': { bgcolor: 'action.hover' },
-              }}
-              onClick={() => navigate(`/catalog?category=${category.id}`)}
-              data-testid={`category-${category.id}`}
-            >
-              <CardContent sx={{ textAlign: 'center' }}>
-                <Typography variant="h6">{category.name}</Typography>
-              </CardContent>
-            </Card>
-          ))}
+          {categoriesLoading ? (
+            <CircularProgress />
+          ) : (
+            categories?.slice(0, 4).map((category) => (
+              <Box
+                key={category.category_id}
+                sx={{ width: { xs: '45%', sm: '22%' } }}
+              >
+                <Card
+                  sx={{ textAlign: 'center', cursor: 'pointer' }}
+                  onClick={() => navigate(`/catalog?category_id=${category.category_id}`)}
+                  data-testid={`category-${category.category_id}`}
+                >
+                  <CardContent>
+                    <Typography variant="h6">{category.name}</Typography>
+                  </CardContent>
+                </Card>
+              </Box>
+            ))
+          )}
         </Box>
+      </Container>
 
-        {/* Popular Products */}
-        <Typography variant="h4" component="h2" gutterBottom align="center">
+      {/* Popular Products */}
+      <Container maxWidth="lg" sx={{ py: 8 }} data-testid="popular-products-section">
+        <Typography variant="h3" component="h2" gutterBottom align="center">
           Популярные товары
         </Typography>
         <Box
           sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' },
-            gap: 2,
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 3,
+            justifyContent: 'center',
           }}
-          data-testid="products-grid"
         >
-          {popularProducts.map((product) => (
-            <Card key={product.id} sx={{ height: '100%' }} data-testid={`product-${product.id}`}>
-              <CardActionArea onClick={() => navigate(`/product/${product.id}`)}>
-                <CardMedia
-                  sx={{ height: 200, bgcolor: 'grey.200' }}
-                  image={product.image}
-                  title={product.name}
-                />
-                <CardContent>
-                  <Typography variant="h6" noWrap>
-                    {product.name}
-                  </Typography>
-                  <Typography variant="h6" color="primary" sx={{ fontWeight: 'bold' }}>
-                    {product.price.toLocaleString()} ₽
-                  </Typography>
-                </CardContent>
-              </CardActionArea>
-            </Card>
-          ))}
+          {productsLoading ? (
+            <CircularProgress />
+          ) : (
+            popularProducts?.map((product) => (
+              <Box key={product.product_id} sx={{ width: { xs: '45%', sm: '22%' } }}>
+                <Card data-testid={`popular-product-${product.product_id}`}>
+                  <CardActionArea onClick={() => navigate(`/catalog/product/${product.product_id}`)}>
+                    <CardMedia
+                      sx={{ height: 200, bgcolor: 'grey.200' }}
+                      image={product.image_url || `/products/${product.product_id}.jpg`}
+                      title={product.name}
+                    />
+                    <CardContent>
+                      <Typography variant="h6" noWrap>
+                        {product.name}
+                      </Typography>
+                      <Typography variant="h6" color="primary" sx={{ fontWeight: 'bold' }}>
+                        {product.price.toLocaleString()} ₽
+                      </Typography>
+                    </CardContent>
+                  </CardActionArea>
+                </Card>
+              </Box>
+            ))
+          )}
         </Box>
       </Container>
     </Box>

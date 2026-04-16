@@ -10,16 +10,16 @@ import {
   Button,
   Link,
   Alert,
+  CircularProgress,
 } from '@mui/material';
-import { useAuth } from '@/app/providers';
-import { loginSchema, type LoginFormData } from '@/features/auth/lib/validators';
-import { authApi } from '@/features/auth/api/auth.api';
 import { useSnackbar } from 'notistack';
+import { useLogin } from '@/features/api/hooks';
+import { loginSchema, type LoginFormData } from '@/features/auth/lib/validators';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
+  const login = useLogin();
   const [error, setError] = React.useState<string | null>(null);
 
   const {
@@ -37,11 +37,11 @@ export const LoginPage: React.FC = () => {
   const onSubmit = async (data: LoginFormData) => {
     try {
       setError(null);
-      await login(data);
+      await login.mutateAsync(data);
       enqueueSnackbar('Вход выполнен успешно!', { variant: 'success' });
       navigate('/');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Ошибка входа';
+      const message = err instanceof Error ? err.message : 'Неверный email или пароль';
       setError(message);
       enqueueSnackbar(message, { variant: 'error' });
     }
@@ -79,9 +79,8 @@ export const LoginPage: React.FC = () => {
             margin="normal"
             error={!!errors.email}
             helperText={errors.email?.message}
-            disabled={isSubmitting}
+            slotProps={{ input: { 'data-testid': 'email-input' } as any }}
           />
-
           <TextField
             {...register('password')}
             label="Пароль"
@@ -90,23 +89,23 @@ export const LoginPage: React.FC = () => {
             margin="normal"
             error={!!errors.password}
             helperText={errors.password?.message}
-            disabled={isSubmitting}
+            slotProps={{ input: { 'data-testid': 'password-input' } as any }}
           />
 
           <Button
             type="submit"
             variant="contained"
-            size="large"
             fullWidth
+            size="large"
             sx={{ mt: 3, mb: 2 }}
-            disabled={isSubmitting}
+            disabled={isSubmitting || login.isPending}
             data-testid="submit-button"
           >
-            {isSubmitting ? 'Вход...' : 'Войти'}
+            {login.isPending ? <CircularProgress size={24} /> : 'Войти'}
           </Button>
 
-          <Box sx={{ textAlign: 'center' }}>
-            <Link component={RouterLink} to="/auth/register" underline="hover">
+          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Link component={RouterLink} to="/auth/register" variant="body2">
               Нет аккаунта? Зарегистрироваться
             </Link>
           </Box>

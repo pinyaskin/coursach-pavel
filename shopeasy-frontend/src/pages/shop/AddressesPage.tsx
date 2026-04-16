@@ -1,79 +1,55 @@
 import React, { useState } from 'react';
-import { Container, Typography, Box, Paper, Grid, TextField, Button, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, FormControlLabel, Checkbox, Chip, Divider, Select, MenuItem, FormControl, InputLabel } from '@mui/material';
+import { Container, Typography, Box, Paper, TextField, Button, IconButton, Dialog, DialogTitle, DialogContent, DialogActions, FormControlLabel, Checkbox, Chip, Divider, Select, MenuItem, FormControl, InputLabel, CircularProgress, Alert } from '@mui/material';
 import { Add, Edit, Delete, LocationOn } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
-
-const mockAddresses: Address[] = [
-  {
-    id: 1,
-    type: 'delivery',
-    city: 'Москва',
-    street: 'ул. Пушкина',
-    house: '10',
-    apartment: '25',
-    postalCode: '101000',
-    isDefault: true,
-  },
-  {
-    id: 2,
-    type: 'payment',
-    city: 'Москва',
-    street: 'ул. Ленина',
-    house: '5',
-    apartment: '',
-    postalCode: '102000',
-    isDefault: false,
-  },
-];
-
-interface Address {
-  id: number;
-  type: 'delivery' | 'payment';
-  city: string;
-  street: string;
-  house: string;
-  apartment: string;
-  postalCode: string;
-  isDefault: boolean;
-}
+import { useAddresses, useCreateAddress, useUpdateAddress, useDeleteAddress, useSetDefaultAddress } from '@/features/api/hooks';
+import type { Address } from '@/entities/types';
 
 export const AddressesPage: React.FC = () => {
   const { enqueueSnackbar } = useSnackbar();
-  const [addresses, setAddresses] = useState<Address[]>(mockAddresses);
+  const { data: addresses = [], isLoading, error } = useAddresses();
+  const createAddress = useCreateAddress();
+  const updateAddress = useUpdateAddress();
+  const deleteAddress = useDeleteAddress();
+  const setDefault = useSetDefaultAddress();
+  
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
-  const [formData, setFormData] = useState<Omit<Address, 'id'>>({
-    type: 'delivery',
+  const [formData, setFormData] = useState({
     city: '',
     street: '',
     house: '',
     apartment: '',
-    postalCode: '',
-    isDefault: false,
+    postal_code: '',
+    country: '',
+    address_type: 'delivery' as 'delivery' | 'payment',
+    is_default: false,
   });
 
   const handleOpenDialog = (address?: Address) => {
     if (address) {
       setEditingAddress(address);
       setFormData({
-        type: address.type,
         city: address.city,
         street: address.street,
         house: address.house,
-        apartment: address.apartment,
-        postalCode: address.postalCode,
-        isDefault: address.isDefault,
+        apartment: address.apartment || '',
+        postal_code: address.postal_code || '',
+        country: address.country || '',
+        address_type: address.address_type,
+        is_default: address.is_default || false,
       });
     } else {
       setEditingAddress(null);
       setFormData({
-        type: 'delivery',
         city: '',
         street: '',
         house: '',
         apartment: '',
-        postalCode: '',
-        isDefault: false,
+        postal_code: '',
+        country: '',
+        address_type: 'delivery',
+        is_default: false,
       });
     }
     setDialogOpen(true);
@@ -91,32 +67,51 @@ export const AddressesPage: React.FC = () => {
     }
 
     if (editingAddress) {
-      setAddresses(addresses.map(a => 
-        a.id === editingAddress.id ? { ...formData, id: a.id } as Address : a
-      ));
-      enqueueSnackbar('Адрес обновлён', { variant: 'success' });
+      updateAddress.mutate(
+        { addressId: editingAddress.address_id, data: formData },
+        {
+          onSuccess: () => {
+            enqueueSnackbar('Адрес обновлён', { variant: 'success' });
+            handleCloseDialog();
+          },
+          onError: () => {
+            enqueueSnackbar('Ошибка обновления адреса', { variant: 'error' });
+          },
+        }
+      );
     } else {
-      setAddresses([...addresses, { ...formData, id: Date.now() } as Address]);
-      enqueueSnackbar('Адрес добавлен', { variant: 'success' });
+      createAddress.mutate(formData as any, {
+        onSuccess: () => {
+          enqueueSnackbar('Адрес добавлен', { variant: 'success' });
+          handleCloseDialog();
+        },
+        onError: () => {
+          enqueueSnackbar('Ошибка добавления адреса', { variant: 'error' });
+        },
+      });
     }
-    handleCloseDialog();
   };
 
-  const handleDelete = (id: number) => {
-    setAddresses(addresses.filter(a => a.id !== id));
-    enqueueSnackbar('Адрес удалён', { variant: 'success' });
+  const handleDelete = (addressId: number) => {
+    deleteAddress.mutate(addressId, {
+      onSuccess: () => {
+        enqueueSnackbar('Адрес удалён', { variant: 'success' });
+      },
+      onError: () => {
+        enqueueSnackbar('Ошибка удаления адреса', { variant: 'error' });
+      },
+    });
   };
 
-  const handleSetDefault = (id: number) => {
-    setAddresses(addresses.map(a => ({
-      ...a,
-      isDefault: a.id === id,
-    })));
-    enqueueSnackbar('Адрес установлен по умолчанию', { variant: 'success' });
-  };
-
-  const handleChange = (field: keyof typeof formData, value: string | boolean) => {
-    setFormData({ ...formData, [field]: value });
+  const handleSetDefault = (addressId: number) => {
+    setDefault.mutate(addressId, {
+      onSuccess: () => {
+        enqueueSnackbar('Адрес установлен по умолчанию', { variant: 'success' });
+      },
+      onError: () => {
+        enqueueSnackbar('Ошибка установки адреса', { variant: 'error' });
+      },
+    });
   };
 
   const formatAddress = (addr: Address) => {
@@ -128,6 +123,22 @@ export const AddressesPage: React.FC = () => {
     ].filter(Boolean);
     return parts.join(', ');
   };
+
+  if (isLoading) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4, textAlign: 'center' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
+  if (error) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Alert severity="error">Ошибка загрузки адресов</Alert>
+      </Container>
+    );
+  }
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }} data-testid="addresses-page">
@@ -163,76 +174,75 @@ export const AddressesPage: React.FC = () => {
           </Button>
         </Paper>
       ) : (
-        <Grid container spacing={3}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {addresses.map((address) => (
-            <Box key={address.id} sx={{ width: { xs: '100%', md: '50%' } }}>
-              <Paper
-                sx={{
-                  p: 3,
-                  position: 'relative',
-                  border: address.isDefault ? 2 : 1,
-                  borderColor: address.isDefault ? 'primary.main' : 'divider',
-                }}
-                data-testid={`address-${address.id}`}
-              >
-                {address.isDefault && (
-                  <Chip
-                    label="По умолчанию"
-                    size="small"
-                    color="primary"
-                    sx={{ position: 'absolute', top: 8, right: 8 }}
-                    data-testid={`default-badge-${address.id}`}
-                  />
-                )}
+            <Paper
+              key={address.address_id}
+              sx={{
+                p: 3,
+                position: 'relative',
+                border: address.is_default ? 2 : 1,
+                borderColor: address.is_default ? 'primary.main' : 'divider',
+              }}
+              data-testid={`address-${address.address_id}`}
+            >
+              {address.is_default && (
+                <Chip
+                  label="По умолчанию"
+                  size="small"
+                  color="primary"
+                  sx={{ position: 'absolute', top: 8, right: 8 }}
+                  data-testid={`default-badge-${address.address_id}`}
+                />
+              )}
 
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
-                  <LocationOn color="primary" sx={{ mr: 1 }} />
-                  <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }} data-testid={`address-type-${address.id}`}>
-                      {address.type === 'delivery' ? 'Адрес доставки' : 'Адрес оплаты'}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" data-testid={`address-full-${address.id}`}>
-                      {formatAddress(address)}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Индекс: {address.postalCode || 'не указан'}
-                    </Typography>
-                  </Box>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', mb: 2 }}>
+                <LocationOn color="primary" sx={{ mr: 1 }} />
+                <Box>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }} data-testid={`address-type-${address.address_id}`}>
+                    {address.address_type === 'delivery' ? 'Адрес доставки' : 'Адрес оплаты'}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" data-testid={`address-full-${address.address_id}`}>
+                    {formatAddress(address)}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Индекс: {address.postal_code || 'не указан'}
+                  </Typography>
                 </Box>
+              </Box>
 
-                <Divider sx={{ my: 2 }} />
+              <Divider sx={{ my: 2 }} />
 
-                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                  {!address.isDefault && (
-                    <Button
-                      size="small"
-                      onClick={() => handleSetDefault(address.id)}
-                      data-testid={`set-default-${address.id}`}
-                    >
-                      Сделать основным
-                    </Button>
-                  )}
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {!address.is_default && (
                   <Button
                     size="small"
-                    startIcon={<Edit />}
-                    onClick={() => handleOpenDialog(address)}
-                    data-testid={`edit-address-${address.id}`}
+                    onClick={() => handleSetDefault(address.address_id)}
+                    data-testid={`set-default-${address.address_id}`}
                   >
-                    Изменить
+                    Сделать основным
                   </Button>
-                  <IconButton
-                    size="small"
-                    color="error"
-                    onClick={() => handleDelete(address.id)}
-                    data-testid={`delete-address-${address.id}`}
-                  >
-                    <Delete />
-                  </IconButton>
-                </Box>
-              </Paper>
-            </Box>
+                )}
+                <Button
+                  size="small"
+                  startIcon={<Edit />}
+                  onClick={() => handleOpenDialog(address)}
+                  data-testid={`edit-address-${address.address_id}`}
+                >
+                  Изменить
+                </Button>
+                <IconButton
+                  size="small"
+                  color="error"
+                  onClick={() => handleDelete(address.address_id)}
+                  data-testid={`delete-address-${address.address_id}`}
+                >
+                  <Delete />
+                </IconButton>
+              </Box>
+            </Paper>
           ))}
-        </Grid>
+        </Box>
       )}
 
       {/* Add/Edit Dialog */}
@@ -247,7 +257,7 @@ export const AddressesPage: React.FC = () => {
               fullWidth
               required
               value={formData.city}
-              onChange={(e) => handleChange('city', e.target.value)}
+              onChange={(e) => setFormData({ ...formData, city: e.target.value })}
               data-testid="dialog-city"
             />
             <TextField
@@ -255,7 +265,7 @@ export const AddressesPage: React.FC = () => {
               fullWidth
               required
               value={formData.street}
-              onChange={(e) => handleChange('street', e.target.value)}
+              onChange={(e) => setFormData({ ...formData, street: e.target.value })}
               data-testid="dialog-street"
             />
             <Box sx={{ display: 'flex', gap: 2 }}>
@@ -264,30 +274,30 @@ export const AddressesPage: React.FC = () => {
                 fullWidth
                 required
                 value={formData.house}
-                onChange={(e) => handleChange('house', e.target.value)}
+                onChange={(e) => setFormData({ ...formData, house: e.target.value })}
                 data-testid="dialog-house"
               />
               <TextField
                 label="Квартира"
                 fullWidth
                 value={formData.apartment}
-                onChange={(e) => handleChange('apartment', e.target.value)}
+                onChange={(e) => setFormData({ ...formData, apartment: e.target.value })}
                 data-testid="dialog-apartment"
               />
             </Box>
             <TextField
               label="Индекс"
               fullWidth
-              value={formData.postalCode}
-              onChange={(e) => handleChange('postalCode', e.target.value)}
+              value={formData.postal_code}
+              onChange={(e) => setFormData({ ...formData, postal_code: e.target.value })}
               data-testid="dialog-postal"
             />
             <FormControl fullWidth>
               <InputLabel>Тип адреса</InputLabel>
               <Select
-                value={formData.type}
+                value={formData.address_type}
                 label="Тип адреса"
-                onChange={(e) => handleChange('type', e.target.value)}
+                onChange={(e) => setFormData({ ...formData, address_type: e.target.value as 'delivery' | 'payment' })}
                 data-testid="dialog-type"
               >
                 <MenuItem value="delivery">Адрес доставки</MenuItem>
@@ -297,8 +307,8 @@ export const AddressesPage: React.FC = () => {
             <FormControlLabel
               control={
                 <Checkbox
-                  checked={formData.isDefault}
-                  onChange={(e) => handleChange('isDefault', e.target.checked)}
+                  checked={formData.is_default}
+                  onChange={(e) => setFormData({ ...formData, is_default: e.target.checked })}
                 />
               }
               label="Использовать по умолчанию"

@@ -6,6 +6,7 @@ import { HomePage } from '@/pages/shop/HomePage';
 import { CatalogPage } from '@/pages/shop/CatalogPage';
 import { CartPage } from '@/pages/shop/CartPage';
 import { ProfilePage } from '@/pages/shop/ProfilePage';
+import { ProductPage } from '@/pages/shop/ProductPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { UnauthorizedPage } from '@/pages/auth/UnauthorizedPage';
@@ -16,6 +17,7 @@ export const AppRouter: React.FC = () => {
       {/* Публичные маршруты */}
       <Route path="/" element={<Layout><HomePage /></Layout>} />
       <Route path="/catalog" element={<Layout><CatalogPage /></Layout>} />
+      <Route path="/catalog/product/:id" element={<Layout><ProductPage /></Layout>} />
       <Route path="/cart" element={<Layout><CartPage /></Layout>} />
       
       {/* Маршруты авторизации */}

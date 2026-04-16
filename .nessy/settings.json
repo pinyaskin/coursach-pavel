@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(*)",
+      "Bash(pip install *)",
+      "Bash(python *)",
+      "Bash(docker-compose *)",
+      "Bash(./manual-tests/01_health.sh)"
+    ]
+  },
+  "$version": 3
+}

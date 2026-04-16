@@ -1,6 +1,7 @@
-import { BrowserRouter } from 'react-router-dom';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { QueryProvider, AuthProvider, NotificationProvider } from '@/app/providers';
+import { BrowserRouter } from 'react-router-dom';
+import { AppRouter } from '@/app/router/AppRouter';
 
 const theme = createTheme({
   palette: {
@@ -58,9 +59,7 @@ function App() {
             <CssBaseline />
             <BrowserRouter>
               <div data-testid="app-root">
-                <h1>ShopEasy</h1>
-                <p>Приложение загружено успешно!</p>
-                <p>Провайдеры: QueryProvider, AuthProvider, NotificationProvider</p>
+                <AppRouter />
               </div>
             </BrowserRouter>
           </ThemeProvider>

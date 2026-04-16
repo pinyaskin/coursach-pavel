@@ -18,18 +18,23 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    const role = localStorage.getItem('user_role') as User['role'] | null;
-    const userType = localStorage.getItem('user_type') as User['userType'] | null;
+    try {
+      const token = localStorage.getItem('access_token');
+      const role = localStorage.getItem('user_role') as User['role'] | null;
+      const userType = localStorage.getItem('user_type') as User['userType'] | null;
 
-    if (token && role && userType) {
-      setUser({
-        email: '',
-        role,
-        userType,
-      });
+      if (token && role && userType) {
+        setUser({
+          email: '',
+          role,
+          userType,
+        });
+      }
+    } catch (error) {
+      console.error('Auth init error:', error);
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, []);
 
   const login = async (data: LoginRequest): Promise<LoginResponse> => {
@@ -51,7 +56,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const register = async (data: RegisterRequest): Promise<void> => {
     await api.post('/auth/register', data);
-    // После регистрации автоматически логинимся
     await login({ email: data.email, password: data.password });
   };
 

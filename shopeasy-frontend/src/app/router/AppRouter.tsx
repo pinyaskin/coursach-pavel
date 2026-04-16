@@ -1,0 +1,37 @@
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import { Layout } from '@/widgets/Layout';
+import { ProtectedRoute } from '@/app/router/ProtectedRoute';
+import { HomePage } from '@/pages/shop/HomePage';
+import { CatalogPage } from '@/pages/shop/CatalogPage';
+import { CartPage } from '@/pages/shop/CartPage';
+import { ProfilePage } from '@/pages/shop/ProfilePage';
+import { LoginPage } from '@/pages/auth/LoginPage';
+import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { UnauthorizedPage } from '@/pages/auth/UnauthorizedPage';
+
+export const AppRouter: React.FC = () => {
+  return (
+    <Routes>
+      {/* Публичные маршруты */}
+      <Route path="/" element={<Layout><HomePage /></Layout>} />
+      <Route path="/catalog" element={<Layout><CatalogPage /></Layout>} />
+      <Route path="/cart" element={<Layout><CartPage /></Layout>} />
+      
+      {/* Маршруты авторизации */}
+      <Route path="/auth/login" element={<LoginPage />} />
+      <Route path="/auth/register" element={<RegisterPage />} />
+      <Route path="/unauthorized" element={<UnauthorizedPage />} />
+      
+      {/* Защищённые маршруты */}
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <Layout><ProfilePage /></Layout>
+          </ProtectedRoute>
+        }
+      />
+    </Routes>
+  );
+};

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.schemas.auth import LoginRequest, RegisterRequest, CustomerResponse
+from app.schemas.auth import LoginRequest, RegisterRequest, CustomerResponse, EmployeeResponse
 from app.schemas.token import Token
 from app.repositories.customer_repo import CustomerRepository
 from app.repositories.employee_repo import EmployeeRepository
@@ -137,20 +137,32 @@ async def refresh_token(request: dict, db: AsyncSession = Depends(get_db)):
     )
 
 
-@router.get("/me", response_model=CustomerResponse)
+@router.get("/me")
 async def get_current_user_info(current_user: dict = Depends(get_current_user)):
     """
     Получить информацию о текущем пользователе.
+    
+    Возвращает информацию о покупателе или сотруднике в зависимости от типа пользователя.
     """
-    if current_user["user_type"] != "customer":
+    user_type = current_user.get("user_type")
+    user = current_user.get("user")
+    
+    if user_type == "customer":
+        return CustomerResponse(
+            customer_id=user.customer_id,
+            email=user.email,
+            full_name=user.full_name,
+            phone=user.phone
+        )
+    elif user_type == "employee":
+        return EmployeeResponse(
+            employee_id=user.employee_id,
+            email=user.email,
+            full_name=user.full_name,
+            role=user.role
+        )
+    else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Только для покупателей"
+            detail="Неизвестный тип пользователя"
         )
-    
-    return CustomerResponse(
-        customer_id=current_user["user"].customer_id,
-        email=current_user["user"].email,
-        full_name=current_user["user"].full_name,
-        phone=current_user["user"].phone
-    )

@@ -25,6 +25,17 @@ class CustomerResponse(BaseModel):
     email: str
     full_name: str
     phone: str | None = None
-    
+
+    class Config:
+        from_attributes = True
+
+
+class EmployeeResponse(BaseModel):
+    """Ответ с данными сотрудника"""
+    employee_id: int
+    email: str
+    full_name: str
+    role: str
+
     class Config:
         from_attributes = True

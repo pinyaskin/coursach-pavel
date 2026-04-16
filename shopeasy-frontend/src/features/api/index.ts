@@ -6,3 +6,4 @@ export { ordersApi } from './orders.api';
 export { usersApi } from './users.api';
 export { addressesApi } from './addresses.api';
 export { wishlistApi } from './wishlist.api';
+export { reviewsApi } from './reviews.api';

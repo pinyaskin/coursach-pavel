@@ -6,6 +6,7 @@ import { HomePage } from '@/pages/shop/HomePage';
 import { CatalogPage } from '@/pages/shop/CatalogPage';
 import { CartPage } from '@/pages/shop/CartPage';
 import { CheckoutPage } from '@/pages/shop/CheckoutPage';
+import { OrdersPage } from '@/pages/shop/OrdersPage';
 import { ProfilePage } from '@/pages/shop/ProfilePage';
 import { ProductPage } from '@/pages/shop/ProductPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
@@ -33,6 +34,14 @@ export const AppRouter: React.FC = () => {
         element={
           <ProtectedRoute>
             <Layout><ProfilePage /></Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile/orders"
+        element={
+          <ProtectedRoute>
+            <Layout><OrdersPage /></Layout>
           </ProtectedRoute>
         }
       />

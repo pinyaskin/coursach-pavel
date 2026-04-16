@@ -33,6 +33,7 @@ class Product(Base):
     inventory_logs = relationship("InventoryLog", back_populates="product")
     order_items = relationship("OrderItem", back_populates="product")
     reviews = relationship("Review", back_populates="product", cascade="all, delete-orphan")
+    wishlist_items = relationship("Wishlist", back_populates="product", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<Product(id={self.product_id}, name={self.name})>"

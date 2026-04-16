@@ -1,20 +1,44 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AppBar, Toolbar, Typography, Button, Box, IconButton, Badge } from '@mui/material';
+import { AppBar, Toolbar, Typography, Button, Box, IconButton, Badge, Avatar, Menu, MenuItem } from '@mui/material';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import PersonIcon from '@mui/icons-material/Person';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { useAuth } from '@/app/providers';
+import { useLogout } from '@/features/api/hooks';
+import { useSnackbar } from 'notistack';
 
 export const Header: React.FC = () => {
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const cartCount = 0; // Пока без корзины
+  const { enqueueSnackbar } = useSnackbar();
+  const logout = useLogout();
+  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const open = Boolean(anchorEl);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
+  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
   };
+
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout.mutateAsync();
+      enqueueSnackbar('Выход выполнен', { variant: 'success' });
+    } catch {
+      enqueueSnackbar('Ошибка выхода', { variant: 'error' });
+    } finally {
+      localStorage.removeItem('access_token');
+      handleMenuClose();
+      navigate('/');
+    }
+  };
+
+  const isAdmin = user && (user as any).role === 'admin';
 
   return (
     <AppBar position="static" data-testid="header">
@@ -35,12 +59,12 @@ export const Header: React.FC = () => {
           </Button>
 
           <IconButton color="inherit" component={Link} to="/cart" data-testid="header-cart">
-            <Badge badgeContent={cartCount} color="error">
+            <Badge badgeContent={0} color="error">
               <ShoppingCartIcon />
             </Badge>
           </IconButton>
 
-          {user?.role === 'manager' || user?.role === 'admin' ? (
+          {isAdmin && (
             <Button
               color="inherit"
               component={Link}
@@ -50,22 +74,40 @@ export const Header: React.FC = () => {
             >
               Админка
             </Button>
-          ) : null}
+          )}
 
           {isAuthenticated ? (
             <>
-              <Button
+              <IconButton
                 color="inherit"
-                component={Link}
-                to="/profile"
-                startIcon={<PersonIcon />}
-                data-testid="header-profile"
+                onClick={handleMenuOpen}
+                data-testid="header-profile-menu"
               >
-                Профиль
-              </Button>
-              <Button color="inherit" onClick={handleLogout} data-testid="header-logout">
-                Выход
-              </Button>
+                <Avatar sx={{ width: 32, height: 32, bgcolor: 'secondary.main' }}>
+                  {user?.full_name?.[0]?.toUpperCase() || 'U'}
+                </Avatar>
+              </IconButton>
+              <Menu
+                anchorEl={anchorEl}
+                open={open}
+                onClose={handleMenuClose}
+              >
+                <MenuItem component={Link} to="/profile" onClick={handleMenuClose} data-testid="menu-profile">
+                  <PersonIcon sx={{ mr: 1 }} /> Профиль
+                </MenuItem>
+                <MenuItem component={Link} to="/profile/orders" onClick={handleMenuClose} data-testid="menu-orders">
+                  📦 Заказы
+                </MenuItem>
+                <MenuItem component={Link} to="/profile/addresses" onClick={handleMenuClose} data-testid="menu-addresses">
+                  📍 Адреса
+                </MenuItem>
+                <MenuItem component={Link} to="/profile/wishlist" onClick={handleMenuClose} data-testid="menu-wishlist">
+                  ❤️ Избранное
+                </MenuItem>
+                <MenuItem onClick={handleLogout} data-testid="menu-logout">
+                  <LogoutIcon sx={{ mr: 1 }} /> Выход
+                </MenuItem>
+              </Menu>
             </>
           ) : (
             <>

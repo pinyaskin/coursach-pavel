@@ -28,7 +28,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to={redirectTo} replace />;
   }
 
-  if (roles && !roles.includes(user.role)) {
+  if (roles && !roles.includes((user as any).role)) {
     return <Navigate to="/unauthorized" replace />;
   }
 

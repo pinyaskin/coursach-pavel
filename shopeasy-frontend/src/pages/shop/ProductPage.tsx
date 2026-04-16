@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Container,
@@ -17,10 +17,11 @@ import {
   Divider,
   CircularProgress,
   Alert,
+  IconButton,
 } from '@mui/material';
 import { AddShoppingCart, Favorite, FavoriteBorder } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
-import { useProduct, useAddToCart } from '@/features/api/hooks';
+import { useProduct, useAddToCart, useAddToWishlist, useRemoveFromWishlist, useCheckWishlist, useAuth } from '@/features/api/hooks';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -38,17 +39,27 @@ export const ProductPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
+  const { isAuthenticated } = useAuth();
   const addToCart = useAddToCart();
-  
+  const addToWishlist = useAddToWishlist();
+  const removeFromWishlist = useRemoveFromWishlist();
+  const { data: wishlistCheck } = useCheckWishlist(id ? Number(id) : 0);
+
   const [tabValue, setTabValue] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [isFavorite, setIsFavorite] = useState(false);
 
   const { data: product, isLoading, error } = useProduct(id ? Number(id) : 0);
 
+  useEffect(() => {
+    if (wishlistCheck) {
+      setIsFavorite(wishlistCheck.is_in_wishlist);
+    }
+  }, [wishlistCheck]);
+
   const handleAddToCart = () => {
     if (!product) return;
-    
+
     addToCart.mutate(
       { product_id: product.product_id, quantity },
       {
@@ -63,11 +74,35 @@ export const ProductPage: React.FC = () => {
   };
 
   const handleToggleFavorite = () => {
-    setIsFavorite(!isFavorite);
-    enqueueSnackbar(
-      isFavorite ? 'Удалено из избранного' : 'Добавлено в избранное',
-      { variant: isFavorite ? 'warning' : 'success' }
-    );
+    if (!isAuthenticated) {
+      enqueueSnackbar('Войдите для добавления в избранное', { variant: 'warning' });
+      navigate('/auth/login');
+      return;
+    }
+
+    if (!product) return;
+
+    if (isFavorite) {
+      removeFromWishlist.mutate(product.product_id, {
+        onSuccess: () => {
+          setIsFavorite(false);
+          enqueueSnackbar('Удалено из избранного', { variant: 'success' });
+        },
+        onError: () => {
+          enqueueSnackbar('Ошибка удаления', { variant: 'error' });
+        },
+      });
+    } else {
+      addToWishlist.mutate(product.product_id, {
+        onSuccess: () => {
+          setIsFavorite(true);
+          enqueueSnackbar('Добавлено в избранное', { variant: 'success' });
+        },
+        onError: () => {
+          enqueueSnackbar('Ошибка добавления', { variant: 'error' });
+        },
+      });
+    }
   };
 
   if (isLoading) {
@@ -158,14 +193,14 @@ export const ProductPage: React.FC = () => {
             >
               В корзину
             </Button>
-            <Button
-              variant="outlined"
+            <IconButton
               size="large"
               onClick={handleToggleFavorite}
               data-testid="toggle-favorite"
+              color={isFavorite ? 'error' : 'default'}
             >
               {isFavorite ? <Favorite /> : <FavoriteBorder />}
-            </Button>
+            </IconButton>
           </Box>
 
           <Divider sx={{ my: 2 }} />
@@ -188,6 +223,11 @@ export const ProductPage: React.FC = () => {
             <ListItem sx={{ px: 0 }}>
               <ListItemText primary="Артикул" secondary={product.sku} />
             </ListItem>
+            {product.category_name && (
+              <ListItem sx={{ px: 0 }}>
+                <ListItemText primary="Категория" secondary={product.category_name} />
+              </ListItem>
+            )}
           </List>
         </Box>
       </Box>

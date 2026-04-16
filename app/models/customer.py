@@ -25,6 +25,7 @@ class Customer(Base):
     addresses = relationship("Address", back_populates="customer", cascade="all, delete-orphan")
     orders = relationship("Order", back_populates="customer", cascade="all, delete-orphan")
     reviews = relationship("Review", back_populates="customer", cascade="all, delete-orphan")
+    wishlist = relationship("Wishlist", back_populates="customer", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<Customer(id={self.customer_id}, email={self.email})>"

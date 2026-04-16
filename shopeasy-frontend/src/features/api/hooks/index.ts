@@ -5,3 +5,5 @@ export * from './cart.hooks';
 export * from './orders.hooks';
 export * from './users.hooks';
 export * from './addresses.hooks';
+export * from './wishlist.hooks';
+export { useAuth } from '@/app/providers';

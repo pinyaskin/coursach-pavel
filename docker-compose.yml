@@ -7,7 +7,7 @@ services:
     container_name: shopeasy_api
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://shopeasy:shopeasy_password@db:5432/shopeasy
+      DATABASE_URL: postgresql+asyncpg://shopeasy:shopeasy_password@db:5432/shopeasy
       SECRET_KEY: your-secret-key-change-in-production
       ACCESS_TOKEN_EXPIRE_MINUTES: 30
     ports:
@@ -18,7 +18,7 @@ services:
       db:
         condition: service_healthy
     command: >
-      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+      sh -c "sleep 5 && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
   # PostgreSQL - основная база данных
   db:

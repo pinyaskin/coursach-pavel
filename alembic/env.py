@@ -30,11 +30,12 @@ target_metadata = Base.metadata
 
 
 def get_url():
-    """Get database URL from app config and convert to sync URL"""
-    url = app_config.database.get("url")
-    # Convert asyncpg URL to psycopg2 URL for migrations
-    if url.startswith("postgresql+asyncpg://"):
-        url = url.replace("postgresql+asyncpg://", "postgresql://")
+    """Get database URL from env variable or app config and convert to sync URL"""
+    import os
+    url = os.getenv("DATABASE_URL") or app_config.database.get("url")
+    # Convert asyncpg URL to psycopg URL for migrations
+    if url and url.startswith("postgresql+asyncpg://"):
+        url = url.replace("postgresql+asyncpg://", "postgresql+psycopg://")
     return url
 
 

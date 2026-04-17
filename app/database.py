@@ -3,6 +3,7 @@
 Использует SQLAlchemy с asyncpg для асинхронной работы с PostgreSQL.
 """
 
+import os
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy import text
@@ -16,11 +17,10 @@ class Base(DeclarativeBase):
     pass
 
 
-# Получаем настройки БД из конфигурации
-db_config = config.database
-DATABASE_URL = db_config.get("url", "postgresql+asyncpg://shopeasy:shopeasy_password@localhost:5432/shopeasy")
-POOL_SIZE = db_config.get("pool_size", 10)
-POOL_PRE_PING = db_config.get("pool_pre_ping", True)
+# Получаем настройки БД из переменной окружения или конфигурации
+DATABASE_URL = os.getenv("DATABASE_URL") or config.database.get("url", "postgresql+asyncpg://shopeasy:shopeasy_password@localhost:5432/shopeasy")
+POOL_SIZE = config.database.get("pool_size", 10)
+POOL_PRE_PING = config.database.get("pool_pre_ping", True)
 
 # Создаем асинхронный движок
 engine = create_async_engine(

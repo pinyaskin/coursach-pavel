@@ -3,6 +3,7 @@
 Обрабатывает вход для покупателей и сотрудников.
 """
 
+import logging
 from typing import Optional, Tuple
 
 from app.config import config
@@ -11,14 +12,15 @@ from app.utils.jwt import create_access_token, create_refresh_token
 from app.repositories.customer_repo import CustomerRepository
 from app.repositories.employee_repo import EmployeeRepository
 
+logger = logging.getLogger(__name__)
 
 class AuthService:
     """Сервис аутентификации"""
-    
+
     def __init__(self, customer_repo: CustomerRepository, employee_repo: EmployeeRepository):
         self.customer_repo = customer_repo
         self.employee_repo = employee_repo
-    
+
     async def authenticate_employee(self, email: str, password: str) -> Optional[dict]:
         """
         Аутентификация сотрудника.
@@ -32,22 +34,34 @@ class AuthService:
         Returns:
             Данные сотрудника или None
         """
+        import sys
+        print(f"DEBUG: Authenticating employee: {email}", file=sys.stderr, flush=True)
+        
         # Ищем сотрудника в конфиге
         employee_config = config.get_employee_by_email(email)
+        print(f"DEBUG: Employee config found: {employee_config is not None}", file=sys.stderr, flush=True)
 
         if not employee_config:
+            print(f"DEBUG: Employee not in config: {email}", file=sys.stderr, flush=True)
             return None
 
         # Проверяем пароль (простое сравнение для MVP)
-        if password != employee_config.get("password", ""):
+        config_password = employee_config.get("password", "")
+        print(f"DEBUG: Password match: {password == config_password}", file=sys.stderr, flush=True)
+        
+        if password != config_password:
+            print(f"DEBUG: Wrong password for: {email}", file=sys.stderr, flush=True)
             return None
 
         # Ищем профиль в БД
         employee = await self.employee_repo.get_by_email(email)
+        print(f"DEBUG: Employee in DB: {employee is not None}", file=sys.stderr, flush=True)
 
         if not employee:
+            print(f"DEBUG: Employee not in DB: {email}", file=sys.stderr, flush=True)
             return None
 
+        print(f"DEBUG: Employee authenticated: {email}", file=sys.stderr, flush=True)
         return {
             "email": email,
             "role": employee_config.get("role"),

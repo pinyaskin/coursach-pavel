@@ -38,7 +38,7 @@ export const Header: React.FC = () => {
     }
   };
 
-  const isAdmin = user && (user as any).role === 'admin';
+  const isAdmin = user && (['admin', 'manager'] as any).includes((user as any).role);
 
   return (
     <AppBar position="static" data-testid="header">

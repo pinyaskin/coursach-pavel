@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { Layout } from '@/widgets/Layout';
 import { ProtectedRoute } from '@/app/router/ProtectedRoute';
+import { AdminRouter } from '@/app/router/AdminRouter';
 import { HomePage } from '@/pages/shop/HomePage';
 import { CatalogPage } from '@/pages/shop/CatalogPage';
 import { CartPage } from '@/pages/shop/CartPage';
@@ -24,12 +25,22 @@ export const AppRouter: React.FC = () => {
       <Route path="/catalog/product/:id" element={<Layout><ProductPage /></Layout>} />
       <Route path="/cart" element={<Layout><CartPage /></Layout>} />
       <Route path="/checkout" element={<Layout><CheckoutPage /></Layout>} />
-      
+
       {/* Маршруты авторизации */}
       <Route path="/auth/login" element={<LoginPage />} />
       <Route path="/auth/register" element={<RegisterPage />} />
       <Route path="/unauthorized" element={<UnauthorizedPage />} />
-      
+
+      {/* Админка */}
+      <Route
+        path="/admin/*"
+        element={
+          <ProtectedRoute roles={['admin', 'manager']}>
+            <AdminRouter />
+          </ProtectedRoute>
+        }
+      />
+
       {/* Защищённые маршруты */}
       <Route
         path="/profile"

@@ -6,29 +6,35 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { data: user, isLoading } = useCurrentUser();
+  const logoutMutation = useLogoutMutation();
   const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
-    // Проверяем наличие токена при инициализации
     const token = localStorage.getItem('access_token');
     if (token && !user) {
-      // Токен есть, но пользователь ещё не загружен
       setIsInitialized(true);
     } else if (user || !token) {
       setIsInitialized(true);
     }
   }, [user]);
 
+  const logout = () => {
+    localStorage.removeItem('access_token');
+    logoutMutation.mutate();
+  };
+
   const value: AuthContextType = {
     user: user || null,
     isLoading: isLoading || !isInitialized,
     isAuthenticated: !!user,
+    logout,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

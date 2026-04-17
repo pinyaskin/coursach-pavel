@@ -113,7 +113,7 @@ SELECT set_customer_context(1);
 SELECT place_order(
     1,                                          -- ID покупателя
     '[{"product_id": 1, "quantity": 2}]'::jsonb, -- Товары
-    NULL,                                       -- Адрес (NULL если не нужен)
+    NULL,                                       -- ID Адреса (NULL если не нужен)
     'card',                                     -- Способ оплаты
     'Доставить до 18:00'                        -- Примечание
 );

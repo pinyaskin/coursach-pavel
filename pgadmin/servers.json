@@ -1,13 +1,35 @@
 {
     "Servers": {
         "1": {
-            "Name": "ShopEasy PostgreSQL",
+            "Name": "ShopEasy Admin",
             "Group": "Servers",
             "Host": "postgres",
             "Port": 5432,
             "MaintenanceDB": "shopdb",
-            "Username": "postgres",
-            "Password": "postgres_password",
+            "Username": "shop_admin",
+            "Password": "admin_password",
+            "SSLMode": "prefer",
+            "ConnectNow": true
+        },
+        "2": {
+            "Name": "ShopEasy Manager",
+            "Group": "Servers",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "shopdb",
+            "Username": "shop_manager",
+            "Password": "manager_password",
+            "SSLMode": "prefer",
+            "ConnectNow": true
+        },
+        "3": {
+            "Name": "ShopEasy Customer",
+            "Group": "Servers",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "shopdb",
+            "Username": "shop_customer",
+            "Password": "customer_password",
             "SSLMode": "prefer",
             "ConnectNow": true
         }

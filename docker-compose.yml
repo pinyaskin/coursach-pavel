@@ -1,71 +1,55 @@
+version: '3.8'
+
 services:
-  # Backend API
-  api:
+  # PostgreSQL Database
+  postgres:
     build:
       context: .
-      dockerfile: Dockerfile
-    container_name: shopeasy_api
-    restart: unless-stopped
+      dockerfile: Dockerfile.postgres
+    container_name: shopdb-postgres
     environment:
-      DATABASE_URL: postgresql+asyncpg://shopeasy:shopeasy_password@db:5432/shopeasy
-      SECRET_KEY: your-secret-key-change-in-production
-      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+      POSTGRES_DB: shopdb
     ports:
-      - "8000:8000"
-    networks:
-      - shopeasy_network
-    depends_on:
-      db:
-        condition: service_healthy
-    volumes:
-      - ./app:/app/app:cached
-      - ./config.yaml:/app/config.yaml:cached
-
-  # PostgreSQL - основная база данных
-  db:
-    image: postgres:15-alpine
-    container_name: shopeasy_db
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: shopeasy
-      POSTGRES_PASSWORD: shopeasy_password
-      POSTGRES_DB: shopeasy
-    ports:
-      - "5432:5432"
+      - "15432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    networks:
-      - shopeasy_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U shopeasy -d shopeasy"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shopdb"]
+      interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - shop-network
 
-  # pgAdmin - веб-интерфейс для управления БД
+  # pgAdmin 4 - Database Administration Interface
   pgadmin:
     image: dpage/pgadmin4:latest
-    container_name: shopeasy_pgadmin
-    restart: unless-stopped
+    container_name: shopdb-pgadmin
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@shopeasy.ru
+      PGADMIN_DEFAULT_EMAIL: admin@shopeasy.com
       PGADMIN_DEFAULT_PASSWORD: admin_password
       PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
     ports:
-      - "5050:80"
+      - "15050:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
-    networks:
-      - shopeasy_network
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
     depends_on:
-      - db
-
-networks:
-  shopeasy_network:
-    driver: bridge
+      postgres:
+        condition: service_healthy
+    networks:
+      - shop-network
+    restart: unless-stopped
 
 volumes:
   postgres_data:
     driver: local
   pgadmin_data:
     driver: local
+
+networks:
+  shop-network:
+    driver: bridge

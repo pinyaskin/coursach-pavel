@@ -1,6 +1,0 @@
-build/
-.gradle/
-out/
-*.iml
-*.class
-.DS_Store

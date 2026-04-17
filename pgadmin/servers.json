@@ -1,0 +1,15 @@
+{
+    "Servers": {
+        "1": {
+            "Name": "ShopEasy PostgreSQL",
+            "Group": "Servers",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "shopdb",
+            "Username": "postgres",
+            "Password": "postgres_password",
+            "SSLMode": "prefer",
+            "ConnectNow": true
+        }
+    }
+}

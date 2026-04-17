@@ -11,11 +11,11 @@
 | Этап | Задачи | Статус |
 |------|--------|--------|
 | Этап 1: Фундамент | Задачи 1-4 | ✅ **ВЫПОЛНЕНО** |
-| Этап 2: Покупатели и каталог | Задачи 5-9 | ⏳ **НЕ НАЧАТО** |
+| Этап 2: Покупатели и каталог | Задачи 5-9 | 🟡 **В ПРОЦЕССЕ** (1/5) |
 | Этап 3: Заказы и платежи | Задачи 10-13 | ⏳ **НЕ НАЧАТО** |
 | Этап 4: Финал | Задачи 14-17 | ⏳ **НЕ НАЧАТО** |
 
-**Общий прогресс:** 4/17 задач (23%)
+**Общий прогресс:** 5/17 задач (29%)
 
 ---
 
@@ -132,9 +132,46 @@ employees-auth:
 
 ---
 
+### Задача 5: Регистрация и аутентификация покупателей
+
+**Статус:** ✅ ВЫПОЛНЕНА
+
+**Созданные файлы:**
+- `app-kt/src/main/kotlin/shopeasy/dto/request/CustomerRequest.kt` - DTO запросов (CustomerCreateRequest, CustomerUpdateRequest)
+- `app-kt/src/main/kotlin/shopeasy/dto/response/CustomerResponse.kt` - DTO ответа (CustomerProfileResponse)
+- `app-kt/src/main/kotlin/shopeasy/service/CustomerService.kt` - сервис для управления покупателями
+- `app-kt/src/main/kotlin/shopeasy/controller/CustomerController.kt` - REST контроллер
+- `app-kt/src/test/kotlin/shopeasy/unit/service/CustomerServiceTest.kt` - unit тесты
+- `manual-tests/05_customer_auth_kt.sh` - скрипт проверки
+
+**API Endpoints:**
+- `POST /api/v1/customers/register` - регистрация нового покупателя
+- `GET /api/v1/customers/me` - получение профиля текущего пользователя
+- `PUT /api/v1/customers/me` - обновление профиля
+- `GET /api/v1/customers/{id}` - получение покупателя по ID
+
+**Функциональность:**
+- Регистрация с валидацией пароля (минимум 6 символов)
+- Проверка уникальности email
+- Хеширование паролей BCrypt
+- JWT аутентификация через общий `/api/v1/auth/login`
+- Обновление профиля (fullName, phone)
+- Защита endpoints (только для аутентифицированных покупателей)
+
+**Критерии приёмки:**
+- ✅ Регистрация создаёт покупателя в БД
+- ✅ Пароль хешируется BCrypt
+- ✅ Вход через `/api/v1/auth/login` возвращает JWT с user_type="customer"
+- ✅ Профиль доступен только владельцу
+- ✅ Обновление профиля работает
+- ✅ Unit тесты проходят
+- ✅ Скрипт `05_customer_auth_kt.sh` работает
+
+---
+
 ## ⏳ Ожидающие задачи
 
-### Задача 5: Регистрация и аутентификация покупателей
+### Задача 6: Управление адресами
 
 **Статус:** ⏳ НЕ НАЧАТА
 
@@ -227,15 +264,15 @@ docker-compose -f docker-compose-kt.yml ps      # ✅ 3 контейнера
 app-kt/
 ├── src/main/kotlin/shopeasy/
 │   ├── config/              ✅ EmployeeAuthConfig
-│   ├── controller/          ✅ HealthController, AuthController
+│   ├── controller/          ✅ HealthController, AuthController, CustomerController
 │   ├── domain/              ✅ 14 моделей
-│   ├── dto/                 ✅ Auth DTOs
+│   ├── dto/                 ✅ Auth DTOs, Customer DTOs
 │   ├── exception/           ✅ GlobalExceptionHandler
 │   ├── repository/          ✅ CustomerRepository (JDBC)
 │   ├── security/            ✅ PasswordEncoder, JwtTokenProvider
-│   └── service/             ✅ AuthService
+│   └── service/             ✅ AuthService, CustomerService
 ├── src/test/kotlin/shopeasy/
-│   └── unit/                ✅ 6 тестовых файлов
+│   └── unit/                ✅ 7 тестовых файлов
 ├── build.gradle.kts         ✅ kapt настроен
 ├── Dockerfile               ✅ layers, ARM support
 └── docker-compose-kt.yml    ✅ 3 сервиса
@@ -251,9 +288,9 @@ app-kt/
 
 ## Следующие шаги
 
-1. **Задача 5** - Регистрация и аутентификация покупателей (CustomerController, CustomerService)
-2. **Задача 6** - Управление адресами (AddressController, CRUD)
-3. **Задача 7** - Категории товаров (иерархическая структура)
+1. **Задача 6** - Управление адресами (AddressController, CRUD операции)
+2. **Задача 7** - Категории товаров (иерархическая структура)
+3. **Задача 8** - Поставщики
 
 ---
 

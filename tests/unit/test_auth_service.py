@@ -38,39 +38,33 @@ class TestAuthService:
         # Arrange
         email = "admin@shopeasy.ru"
         password = "admin123"
-        
+
         # Моковый сотрудник из конфига
         with patch('app.services.auth_service.config') as mock_config:
             mock_config.get_employee_by_email.return_value = {
                 'email': email,
-                'password_hash': '$argon2id$v=19$m=65536,t=3,p=4$test$hash',
+                'password': 'admin123',  # Простой пароль для MVP
                 'role': 'admin'
             }
-            
+
             # Моковый сотрудник из БД
             mock_employee = MagicMock()
             mock_employee.email = email
             mock_employee.full_name = "Admin User"
-            mock_employee.role = "admin"
             mock_employee_repo.get_by_email = AsyncMock(return_value=mock_employee)
-            
-            # Мокаем verify_password
-            with patch('app.services.auth_service.verify_password') as mock_verify:
-                mock_verify.return_value = True
-                
-                # Act
-                result = await auth_service.authenticate_employee(email, password)
-                
-                # Assert
-                assert result is not None
-                assert result['email'] == email
-                assert result['role'] == 'admin'
-                assert result['user_type'] == 'employee'
-                
-                # Проверяем вызовы
-                mock_config.get_employee_by_email.assert_called_once_with(email)
-                mock_verify.assert_called_once_with(password, '$argon2id$v=19$m=65536,t=3,p=4$test$hash')
-                mock_employee_repo.get_by_email.assert_called_once_with(email)
+
+            # Act
+            result = await auth_service.authenticate_employee(email, password)
+
+            # Assert
+            assert result is not None
+            assert result['email'] == email
+            assert result['role'] == 'admin'
+            assert result['user_type'] == 'employee'
+
+            # Проверяем вызовы
+            mock_config.get_employee_by_email.assert_called_once_with(email)
+            mock_employee_repo.get_by_email.assert_called_once_with(email)
 
     @pytest.mark.asyncio
     async def test_authenticate_employee_not_in_config(self, auth_service):
@@ -78,13 +72,13 @@ class TestAuthService:
         # Arrange
         email = "unknown@shopeasy.ru"
         password = "password123"
-        
+
         with patch('app.services.auth_service.config') as mock_config:
             mock_config.get_employee_by_email.return_value = None
-            
+
             # Act
             result = await auth_service.authenticate_employee(email, password)
-            
+
             # Assert
             assert result is None
             mock_config.get_employee_by_email.assert_called_once_with(email)
@@ -95,23 +89,19 @@ class TestAuthService:
         # Arrange
         email = "admin@shopeasy.ru"
         password = "wrongpassword"
-        
+
         with patch('app.services.auth_service.config') as mock_config:
             mock_config.get_employee_by_email.return_value = {
                 'email': email,
-                'password_hash': '$argon2id$test$hash',
+                'password': 'admin123',
                 'role': 'admin'
             }
-            
-            with patch('app.services.auth_service.verify_password') as mock_verify:
-                mock_verify.return_value = False
-                
-                # Act
-                result = await auth_service.authenticate_employee(email, password)
-                
-                # Assert
-                assert result is None
-                mock_verify.assert_called_once()
+
+            # Act
+            result = await auth_service.authenticate_employee(email, password)
+
+            # Assert
+            assert result is None
 
     @pytest.mark.asyncio
     async def test_authenticate_employee_not_in_db(self, auth_service, mock_employee_repo):
@@ -119,24 +109,22 @@ class TestAuthService:
         # Arrange
         email = "admin@shopeasy.ru"
         password = "admin123"
-        
+
         with patch('app.services.auth_service.config') as mock_config:
             mock_config.get_employee_by_email.return_value = {
                 'email': email,
-                'password_hash': '$argon2id$test$hash',
+                'password': 'admin123',
                 'role': 'admin'
             }
-            
-            with patch('app.services.auth_service.verify_password') as mock_verify:
-                mock_verify.return_value = True
-                mock_employee_repo.get_by_email = AsyncMock(return_value=None)
-                
-                # Act
-                result = await auth_service.authenticate_employee(email, password)
-                
-                # Assert
-                assert result is None
-                mock_employee_repo.get_by_email.assert_called_once_with(email)
+
+            mock_employee_repo.get_by_email = AsyncMock(return_value=None)
+
+            # Act
+            result = await auth_service.authenticate_employee(email, password)
+
+            # Assert
+            assert result is None
+            mock_employee_repo.get_by_email.assert_called_once_with(email)
 
     @pytest.mark.asyncio
     async def test_authenticate_customer_success(self, auth_service, mock_customer_repo):
@@ -210,28 +198,25 @@ class TestAuthService:
         # Arrange
         email = "admin@shopeasy.ru"
         password = "admin123"
-        
+
         with patch('app.services.auth_service.config') as mock_config:
             mock_config.get_employee_by_email.return_value = {
                 'email': email,
-                'password_hash': '$argon2id$test$hash',
+                'password': 'admin123',
                 'role': 'admin'
             }
-            
+
             mock_employee = MagicMock()
             mock_employee.email = email
             mock_employee_repo.get_by_email = AsyncMock(return_value=mock_employee)
-            
-            with patch('app.services.auth_service.verify_password') as mock_verify:
-                mock_verify.return_value = True
-                
-                # Act
-                result = await auth_service.authenticate(email, password)
-                
-                # Assert
-                assert result is not None
-                assert result['user_type'] == 'employee'
-                assert result['role'] == 'admin'
+
+            # Act
+            result = await auth_service.authenticate(email, password)
+
+            # Assert
+            assert result is not None
+            assert result['user_type'] == 'employee'
+            assert result['role'] == 'admin'
 
     @pytest.mark.asyncio
     async def test_authenticate_universal_customer(self, auth_service, mock_customer_repo):

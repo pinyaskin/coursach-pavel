@@ -126,15 +126,28 @@ curl -X POST http://localhost:8001/api/v1/auth/refresh \
 ### 5. Запуск через Docker (с БД)
 
 ```bash
-# Запустить PostgreSQL
-docker-compose -f docker-compose-kt.yml up -d db
+# Запустить все сервисы (БД, pgAdmin, API)
+docker-compose -f docker-compose-kt.yml up -d
 
-# Применить миграции
-./gradlew flywayMigrate
+# Проверить статус
+docker-compose -f docker-compose-kt.yml ps
 
-# Запустить приложение
-./gradlew run
+# Посмотреть логи API
+docker logs -f shopeasy_api_kt
+
+# Применить миграции Flyway (если нужно)
+docker exec -it shopeasy_api_kt ./gradlew flywayMigrate
+
+# Остановить сервисы
+docker-compose -f docker-compose-kt.yml down
+
+**Важно:** Dockerfile использует layers подход Micronaut и поддерживает ARM архитектуру (Apple Silicon).
 ```
+
+**Сервисы:**
+- API: http://localhost:8001
+- PostgreSQL: localhost:5432
+- pgAdmin: http://localhost:5050 (admin@shopeasy.ru / admin_password)
 
 ### 6. Unit тесты
 

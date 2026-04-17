@@ -2,8 +2,6 @@ package shopeasy.controller
 
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.annotation.*
-import io.micronaut.security.annotation.Secured
-import io.micronaut.security.rules.SecurityRule
 import shopeasy.dto.response.ApiResponse
 import shopeasy.dto.response.HealthResponse
 import javax.sql.DataSource
@@ -18,7 +16,6 @@ class HealthController(private val dataSource: DataSource) {
      * Health-check endpoint
      */
     @Get("/health")
-    @Secured(SecurityRule.IS_ANONYMOUS)
     fun health(): HttpResponse<ApiResponse<HealthResponse>> {
         val dbStatus = checkDbConnection()
         val response = HealthResponse(
@@ -33,7 +30,6 @@ class HealthController(private val dataSource: DataSource) {
      * Корневой endpoint
      */
     @Get("/")
-    @Secured(SecurityRule.IS_ANONYMOUS)
     fun root(): Map<String, String> {
         return mapOf(
             "message" to "Welcome to ShopEasy API (Kotlin/Micronaut)",

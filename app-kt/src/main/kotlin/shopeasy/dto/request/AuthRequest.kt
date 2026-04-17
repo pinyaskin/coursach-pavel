@@ -16,6 +16,7 @@ data class LoginRequest(
 data class RegisterRequest(
     val email: String,
     val password: String,
+    @JsonProperty("full_name")
     val fullName: String,
     val phone: String? = null
 )

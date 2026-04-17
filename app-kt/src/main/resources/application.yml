@@ -30,41 +30,11 @@ micronaut:
     level: INFO
     consoles:
       - level: INFO
-  # Настройки безопасности и JWT
-  security:
-    enabled: true
-    token:
-      jwt:
-        signatures:
-          secret:
-            generator:
-              secret: your-super-secret-key-change-in-production-min-32-chars
-        generator:
-          access-token:
-            expiration: 1h
-          refresh-token:
-            expiration: 7d
-    endpoints:
-      login:
-        path: /auth/login
-      logout:
-        path: /auth/logout
-    intercept-url-map:
-      - pattern: /health
-        access:
-          - isAnonymous()
-      - pattern: /api/v1/auth/**
-        access:
-          - isAnonymous()
-      - pattern: /api/v1/products/**
-        access:
-          - isAnonymous()
-      - pattern: /api/v1/categories/**
-        access:
-          - isAnonymous()
-      - pattern: /api/v1/**
-        access:
-          - isAuthenticated()
+  # Настройки JWT (кастомная реализация)
+  jwt:
+    secret: your-super-secret-key-change-in-production-min-32-chars
+    access-token-expiration: 1h
+    refresh-token-expiration: 7d
 
 # База данных
 datasources:

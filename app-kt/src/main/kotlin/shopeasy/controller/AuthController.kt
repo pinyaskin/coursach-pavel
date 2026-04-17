@@ -1,13 +1,9 @@
 package shopeasy.controller
 
-import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.annotation.*
-import io.micronaut.security.annotation.Secured
-import io.micronaut.security.rules.SecurityRule
 import shopeasy.dto.request.LoginRequest
-import shopeasy.dto.request.RegisterRequest
 import shopeasy.dto.request.RefreshTokenRequest
 import shopeasy.dto.response.ApiResponse
 import shopeasy.dto.response.AuthMeResponse
@@ -17,7 +13,8 @@ import shopeasy.security.JwtTokenProvider
 import shopeasy.service.AuthService
 
 /**
- * Контроллер аутентификации и регистрации
+ * Контроллер аутентификации
+ * Только вход и обновление токена (без регистрации)
  */
 @Controller("/api/v1/auth")
 class AuthController(
@@ -28,14 +25,14 @@ class AuthController(
 
     /**
      * Вход в систему (универсальный для сотрудников и покупателей)
+     * POST /api/v1/auth/login
      */
     @Post("/login")
-    @Secured(SecurityRule.IS_ANONYMOUS)
     fun login(@Body loginRequest: LoginRequest): HttpResponse<ApiResponse<TokenResponse>> {
         val token = authService.authenticate(loginRequest)
 
         return if (token != null) {
-            HttpResponse.ok(ApiResponse.ok(token))
+            HttpResponse.ok<ApiResponse<TokenResponse>>(ApiResponse.ok(token))
         } else {
             HttpResponse.status<ApiResponse<TokenResponse>>(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.error("Неверный email или пароль"))
@@ -43,38 +40,15 @@ class AuthController(
     }
 
     /**
-     * Регистрация нового покупателя
-     */
-    @Post("/register")
-    @Secured(SecurityRule.IS_ANONYMOUS)
-    fun register(@Body registerRequest: RegisterRequest): HttpResponse<ApiResponse<TokenResponse>> {
-        // Валидация пароля
-        if (registerRequest.password.length < 6) {
-            return HttpResponse.badRequest<ApiResponse<TokenResponse>>()
-                .body(ApiResponse.error("Пароль должен быть не менее 6 символов"))
-        }
-
-        val token = authService.registerCustomer(registerRequest)
-
-        return if (token != null) {
-            HttpResponse.status<ApiResponse<TokenResponse>>(HttpStatus.CREATED)
-                .body(ApiResponse.ok(token))
-        } else {
-            HttpResponse.status<ApiResponse<TokenResponse>>(HttpStatus.CONFLICT)
-                .body(ApiResponse.error("Пользователь с таким email уже существует"))
-        }
-    }
-
-    /**
      * Обновление токена
+     * POST /api/v1/auth/refresh
      */
     @Post("/refresh")
-    @Secured(SecurityRule.IS_ANONYMOUS)
     fun refresh(@Body refreshRequest: RefreshTokenRequest): HttpResponse<ApiResponse<TokenResponse>> {
         val token = authService.refreshToken(refreshRequest.refreshToken)
 
         return if (token != null) {
-            HttpResponse.ok(ApiResponse.ok(token))
+            HttpResponse.ok<ApiResponse<TokenResponse>>(ApiResponse.ok(token))
         } else {
             HttpResponse.status<ApiResponse<TokenResponse>>(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.error("Неверный refresh токен"))
@@ -82,16 +56,18 @@ class AuthController(
     }
 
     /**
-     * Получение информации о текущем пользователе
+     * Информация о текущем пользователе
+     * GET /api/v1/auth/me
      */
     @Get("/me")
-    @Secured(SecurityRule.IS_AUTHENTICATED)
-    fun me(httpRequest: HttpRequest<*>): HttpResponse<ApiResponse<AuthMeResponse>> {
-        val token = httpRequest.headers
-            .get("Authorization")
-            ?.removePrefix("Bearer ")
-            ?: return HttpResponse.status<ApiResponse<AuthMeResponse>>(HttpStatus.UNAUTHORIZED)
+    fun me(
+        @Header("Authorization") authorization: String?
+    ): HttpResponse<ApiResponse<AuthMeResponse>> {
+        val token = authorization?.removePrefix("Bearer ")
+        if (token.isNullOrBlank()) {
+            return HttpResponse.status<ApiResponse<AuthMeResponse>>(HttpStatus.UNAUTHORIZED)
                 .body(ApiResponse.error("Токен не предоставлен"))
+        }
 
         val email = jwtTokenProvider.getEmailFromToken(token)
         val role = jwtTokenProvider.getRoleFromToken(token)

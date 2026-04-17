@@ -2,6 +2,20 @@
 
 Бэкенд для интернет-магазина ShopEasy.
 
+## Учётные данные для входа
+
+### Покупатели
+| Email | Пароль |
+|-------|--------|
+| customer@test.ru | customer123 |
+| user@example.com | password123 |
+
+### Сотрудники (админка)
+| Email | Пароль | Роль |
+|-------|--------|------|
+| admin@shopeasy.ru | admin123 | Admin |
+| manager@shopeasy.ru | manager123 | Manager |
+
 ## Быстрый старт
 
 ### 1. Установка зависимостей

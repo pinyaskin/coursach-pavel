@@ -19,6 +19,7 @@ from app.models.order_item import OrderItem
 from app.models.payment import Payment
 from app.models.shipment import Shipment
 from app.models.review import Review
+from app.models.wishlist import Wishlist
 
 __all__ = [
     "Base",
@@ -35,4 +36,5 @@ __all__ = [
     "Payment",
     "Shipment",
     "Review",
+    "Wishlist",
 ]

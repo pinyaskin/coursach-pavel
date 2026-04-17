@@ -25,9 +25,9 @@ import {
   DialogContent,
   DialogActions,
 } from '@mui/material';
-import { AddShoppingCart, Favorite, FavoriteBorder, Delete, Edit } from '@mui/icons-material';
+import { AddShoppingCart, Favorite, FavoriteBorder, Edit } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
-import { useProduct, useAddToCart, useAddToWishlist, useRemoveFromWishlist, useCheckWishlist, useAuth, useProductReviews, useCreateReview, useDeleteReview } from '@/features/api/hooks';
+import { useProduct, useAddToCart, useAddToWishlist, useRemoveFromWishlist, useCheckWishlist, useAuth, useProductReviews, useCreateReview } from '@/features/api/hooks';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -52,7 +52,6 @@ export const ProductPage: React.FC = () => {
   const { data: wishlistCheck } = useCheckWishlist(id ? Number(id) : 0);
   const { data: reviewsData } = useProductReviews(id ? Number(id) : 0, 1, 5);
   const createReview = useCreateReview();
-  const deleteReview = useDeleteReview();
 
   const [tabValue, setTabValue] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -142,17 +141,6 @@ export const ProductPage: React.FC = () => {
         },
       }
     );
-  };
-
-  const handleDeleteReview = (reviewId: number) => {
-    deleteReview.mutate(reviewId, {
-      onSuccess: () => {
-        enqueueSnackbar('Отзыв удалён', { variant: 'success' });
-      },
-      onError: () => {
-        enqueueSnackbar('Ошибка удаления отзыва', { variant: 'error' });
-      },
-    });
   };
 
   if (isLoading) {

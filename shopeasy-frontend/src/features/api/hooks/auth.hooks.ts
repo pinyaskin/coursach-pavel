@@ -41,8 +41,13 @@ export const useLogout = () => {
 };
 
 export const useCurrentUser = () => {
+  const hasToken = typeof window !== 'undefined' && !!localStorage.getItem('access_token');
+  
   return useQuery({
     queryKey: ['user'],
     queryFn: () => authApi.getCurrentUser(),
+    enabled: hasToken,
+    retry: false,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };

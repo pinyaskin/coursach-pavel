@@ -26,11 +26,12 @@ api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
-      // Токен истёк — очищаем и редирект на логин
+      // Токен истёк — очищаем
       localStorage.removeItem('access_token');
       localStorage.removeItem('user_role');
       localStorage.removeItem('user_type');
-      window.location.href = '/auth/login';
+      // Не делаем редирект здесь, чтобы не вызывать перезагрузку
+      // Компоненты сами обработают отсутствие авторизации
     }
     return Promise.reject(error);
   }
